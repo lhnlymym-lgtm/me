@@ -44,10 +44,10 @@ summary{cursor:pointer}.bk small{display:block;opacity:.65}.tag{font-size:.75rem
 #reader.full{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #reader.full.opts #opts{position:fixed;left:8px;right:8px;bottom:104px;max-height:60vh;overflow:auto;z-index:13;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 #view.rng{-webkit-user-select:none;user-select:none}#view span.st{background:var(--hl)}
-#rdlg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px}#rdlg[hidden]{display:none}#rdlg .box{background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)}</style></head><body><main>
+#rdlg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px}#rdlg[hidden],#lgf[hidden]{display:none}#rdlg .box{background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)}</style></head><body><main>
 <h1>Convert truyện Trung → Việt</h1>
 <div class="row"><button id="t1">Convert</button><button id="t2">Tủ truyện</button></div>
-<div class="row" id="sy"><span>☁ <span id="symsg">Đang kết nối kho đồng bộ…</span></span><button id="synow">Đồng bộ ngay</button></div>
+<div class="row" id="sy"><span>☁ <span id="symsg">Đang kết nối kho đồng bộ…</span></span><button id="synow">Đồng bộ ngay</button><span id="lgf"><input id="em" type="email" placeholder="Email" autocomplete="username"> <input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password"> <button id="lg">Đăng nhập</button></span><button id="lgo" hidden>Đăng xuất</button></div>
 <div id="pc"><h2>1. Từ điển (đã gắn sẵn)</h2>
 <div>Nếu muốn, nạp thêm file riêng: <b>ChinesePhienAmWords.txt</b>, <b>VietPhrase.txt</b>, <b>Names.txt</b>. Mỗi dòng dạng <code>中文=nghĩa</code>.</div>
 <div class="row"><input type="file" id="dicts" multiple accept=".txt"></div><div id="dstat">Đang nạp từ điển, chờ vài giây…</div>
@@ -633,13 +633,24 @@ setWed(wed);render();
 const o=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
 loadRules(o.ln);for(const k of["pa","vp","nm"]){D[k].b=o[k];D[k].n=o.n[k];D[k].c.clear()}detect();build();if(CH.length)toc();if(tab==2)shelf();render()}catch(e){$("dstat").textContent="Không nạp được từ điển, bạn thử trình duyệt mới hơn."}})();
 /* ---- Đồng bộ giữa các máy qua kho Netlify Blobs ---- */
-const SKEYS=["r_font","r_size","r_paper","r_margin","r_line","r_para","r_just","r_wed","force","gx_like"],PART=800000,API="/api/sync";
+const SKEYS=["r_font","r_size","r_paper","r_margin","r_line","r_para","r_just","r_wed","force","gx_like"],PART=800000,API="supabase";
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 const smsg=t=>$("symsg").textContent=t;
 async function gz(s){const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());let o="";for(let i=0;i<b.length;i+=32768)o+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(o)}
 async function ungz(s){const u=Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0));return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}
-async function api(k,method,body){let r;try{r=await fetch(API+(k?"?k="+encodeURIComponent(k):""),{method:method||"GET",body,cache:"no-store"})}catch(e){throw new Error("không có mạng")}
- if(!r.ok)throw new Error(r.status==404&&!k?"trang này chưa có máy chủ đồng bộ":"máy chủ báo lỗi "+r.status);return r.text()}
+const SB="https://inygzpisougxxbjmuyiu.supabase.co",KEY="sb_publishable_LzEV1BoGPCkSC8w68_aovQ_kYKf5-LZ";
+let ses=null;try{ses=JSON.parse(ls("sb"))}catch(e){}
+const setSes=v=>{ses=v;ls("sb",v?JSON.stringify(v):null);$("lgf").hidden=!!v;$("lgo").hidden=!v};
+async function call(path,o={}){let r;try{r=await fetch(SB+path,{...o,cache:"no-store",headers:{apikey:KEY,"content-type":"application/json",...(ses?{authorization:"Bearer "+ses.a}:{}),...o.headers}})}catch(e){throw new Error("không có mạng hoặc máy chủ đang tạm dừng")}return r}
+async function token(type,body){const r=await call("/auth/v1/token?grant_type="+type,{method:"POST",body:JSON.stringify(body),headers:{authorization:"Bearer "+KEY}}),j=await r.json().catch(()=>({}));
+ if(!r.ok){if(type=="refresh_token"&&(r.status==400||r.status==401))setSes(null);throw new Error(j.error_description||j.msg||"lỗi đăng nhập "+r.status)}setSes({a:j.access_token,f:j.refresh_token,x:Date.now()+(j.expires_in-60)*1000})}
+async function rest(q,o){if(!ses)throw new Error("chưa đăng nhập");if(Date.now()>ses.x)await token("refresh_token",{refresh_token:ses.f});const r=await call("/rest/v1/kv"+q,o);
+ if(!r.ok)throw new Error(r.status==404?"chưa tạo bảng kv (chạy đoạn SQL)":"máy chủ báo lỗi "+r.status);return r}
+async function api(k,method,body){const f="?k=eq."+encodeURIComponent(k);
+ if(!k){let all=[];for(;;){const p=await(await rest("?select=k&order=k&limit=1000&offset="+all.length)).json();all=all.concat(p.map(x=>x.k));if(p.length<1000)return JSON.stringify(all)}}
+ if(method=="PUT")await rest("?on_conflict=user_id,k",{method:"POST",headers:{prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({k,v:body})});
+ else if(method=="DELETE")await rest(f,{method:"DELETE"});
+ else{const x=await(await rest(f+"&select=v")).json();if(!x.length)throw new Error("thiếu dữ liệu trên kho");return x[0].v}return""}
 async function getParts(prefix,n){let s="";for(let i=0;i<n;i++)s+=await api(prefix+i);return s}
 /* phần 0 ghi sau cùng: có phần 0 nghĩa là đã đẩy đủ */
 async function putParts(prefix,s){for(let i=Math.ceil(s.length/PART)-1;i>=0;i--)await api(prefix+i,"PUT",s.slice(i*PART,(i+1)*PART));return Math.ceil(s.length/PART)}
@@ -665,25 +676,27 @@ async function apply(merged,local,names){let dict=false,shelfCh=false;const chan
  if(shelfCh&&tab==2)shelf()}
 let syncing=false,again=false,syT=0;
 const online=location.protocol.startsWith("http");addEventListener("online",()=>sync());
-function touch(){if(syncing||!online)return;clearTimeout(syT);syT=setTimeout(sync,4000)}
-async function sync(){if(!online){smsg("Chỉ đồng bộ khi mở bằng link web.");return}if(!idbReady||D.vp.size<1000){setTimeout(sync,1500);return}if(syncing){again=true;return}syncing=true;
+function touch(){if(syncing||!online)return;clearTimeout(syT);syT=setTimeout(sync,15000)}
+async function sync(){if(!online){smsg("Chỉ đồng bộ khi mở bằng link web.");return}if(!ses){smsg("Đăng nhập để đồng bộ.");return}if(!idbReady||D.vp.size<1000){setTimeout(sync,1500);return}if(syncing){again=true;return}syncing=true;
  try{smsg("Đang đồng bộ…");const names=new Set(JSON.parse(await api()));
-  let remote=new Map,base=new Map,head=null;
-  if(names.has("bo-nho")){head=JSON.parse(await api("bo-nho"));remote=new Map(JSON.parse(await ungz(await getParts(`mem-${head.v}-`,head.n))));const b=await rq(os().get("sybase"));if(b&&b.id==API)base=new Map(b.m)}
+  let remote=new Map,base=new Map,head=null,head0=null;
+  if(names.has("bo-nho")){head=JSON.parse(await api("bo-nho"));const b=await rq(os().get("sybase"));if(b&&b.id==API)base=new Map(b.m);remote=b&&b.id==API&&b.v===head.v?new Map(b.m):new Map(JSON.parse(await ungz(await getParts(`mem-${head.v}-`,head.n))))}
   const local=await snapshot(),merged=new Map;
   for(const k of new Set([...local.keys(),...remote.keys(),...base.keys()])){const v=local.get(k)!==base.get(k)?local.get(k):remote.get(k);if(v!==undefined)merged.set(k,v)}
   for(const k of merged.keys()){const[t,id]=split1(k);if(t!="book"||!local.has(k)||(names.has(`truyen-${id}-0`)&&!(local.get(k)===merged.get(k)&&merged.get(k)!==remote.get(k))))continue;smsg("Đang đẩy truyện lên…");const c_=await putParts(`truyen-${id}-`,await gz((await rq(os().get("b:"+id))).t));for(let i=c_;names.has(`truyen-${id}-${i}`);i++){await api(`truyen-${id}-${i}`,"DELETE");names.delete(`truyen-${id}-${i}`)}}
   await apply(merged,local,names);
   if(!(merged.size==remote.size&&[...merged].every(([k,v])=>remote.get(k)===v))){const v=Date.now().toString(36)+Math.random().toString(36).slice(2,6),n=await putParts(`mem-${v}-`,await gz(JSON.stringify([...merged])));
-   await api("bo-nho","PUT",JSON.stringify({v,n}));
+   await api("bo-nho","PUT",JSON.stringify({v,n}));head0=v;
    if(head)for(let i=0;i<head.n;i++)await api(`mem-${head.v}-${i}`,"DELETE");
    for(const x of names){const m=x.match(/^truyen-(.+)-\d+$/);if(m&&!merged.has("book\u0001"+m[1]))await api(x,"DELETE")}}
-  await rq(os("readwrite").put({id:API,m:[...merged]},"sybase"));
+  await rq(os("readwrite").put({id:API,v:head0||head?.v,m:[...merged]},"sybase"));
   smsg("Đã đồng bộ lúc "+new Date().toLocaleTimeString("vi-VN"))}
  catch(e){smsg("Chưa đồng bộ được: "+e.message+". Sẽ thử lại.")}
  finally{syncing=false;if(again){again=false;touch()}}}
 $("synow").onclick=sync;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden||syT)sync()});
-setInterval(()=>{if(!document.hidden)sync()},60000);
+setSes(ses);
+$("lg").onclick=async()=>{try{await token("password",{email:$("em").value.trim(),password:$("pw").value});$("pw").value="";sync()}catch(e){smsg("Chưa đăng nhập được: "+e.message)}};
+$("lgo").onclick=()=>{setSes(null);smsg("Đã đăng xuất.")};
 sync();
 </script></body></html>
