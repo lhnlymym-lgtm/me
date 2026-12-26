@@ -44,7 +44,8 @@ summary{cursor:pointer}.bk small{display:block;opacity:.65}.tag{font-size:.75rem
 #reader.full{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #reader.full.opts #opts{position:fixed;left:8px;right:8px;bottom:104px;max-height:60vh;overflow:auto;z-index:13;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 #view.rng{-webkit-user-select:none;user-select:none}#view span.st{background:var(--hl)}
-#rdlg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px}#rdlg[hidden],#lgf[hidden]{display:none}#rdlg .box{background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)}</style></head><body><main>
+#rdlg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px}#rdlg[hidden],#lgf[hidden]{display:none}#rdlg .box{background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)}#edit .box,#pdlg .box{max-height:85vh;overflow:auto;overscroll-behavior:contain}
+</style></head><body><main>
 <h1>Convert truyện Trung → Việt</h1>
 <div class="row"><button id="t1">Convert</button><button id="t2">Tủ truyện</button></div>
 <div class="row" id="sy"><span>☁ <span id="symsg">Đang kết nối kho đồng bộ…</span></span><button id="synow">Đồng bộ ngay</button></div>
@@ -199,7 +200,7 @@ function capper(){let cap=true,prev="",tail="";return t=>{let o="";for(const c o
  else if(/[,;:]/.test(c))cap=false;
  else if(/[“‘"「『]/.test(c)&&(/[:,]/.test(prev)||/(^|\s)(nói|hỏi|đáp|hét|quát|mắng|rằng|đạo|thầm|lên tiếng)\s*$/i.test(tail)))cap=true;tail=(tail+c).slice(-14);
  if(!/[\s\p{M}]/u.test(c))prev=c;o+=r}return o}}
-function convert(s,emit){let space=false,bol=true;const K=capper();for(const[z,v,raw]of tokens(s)){let t=v;if(!t){if(convert.keep)emit("",z);continue}if(!bol&&/^[ \t\u00a0\u3000]+$/.test(t))continue;bol=/\n$/.test(t)||bol&&!t.trim();if(!D.user.has(z))t=t.replace(/xem đến|xem tới/g,"nhìn thấy");
+function convert(s,emit){let space=false,bol=true;const K=capper();for(const[z,v,raw]of tokens(s)){let t=v;if(!t){if(convert.keep)emit("",z);continue}if(!bol&&/^[ \t\u00a0\u3000]+$/.test(t))continue;bol=/\n$/.test(t)||bol&&!t.trim();if(!D.user.has(z))t=t.replace(/xem đến|xem tới/g,"nhìn thấy");if(/\p{Script=Han}/u.test(t))t=t.replace(/\p{Script=Han}+/gu,h=>" "+hanviet(h)+" ").replace(/ +/g," ").trim();
  const punct=raw&&/^[,.!?:;)”’…]/.test(t),open=/^[“‘(]/.test(t);
  if(space&&!punct&&!/^\s/.test(t))emit(" ");
  emit(K(t.normalize("NFC")),z);space=!open&&!/\s$/.test(t)}}
@@ -273,7 +274,7 @@ $("zh").oninput=()=>$("hv").value=hanviet($("zh").value);
 $("usehv").onclick=()=>$("vi").value=$("hv").value;
 $("cancel").onclick=()=>{$("edit").hidden=true;getSelection().removeAllRanges()};
 function commit(){build();put("user");toc();render();mine()}
-$("fix").onclick=async()=>{const z=$("zh").value.trim(),v=$("vi").value.trim();if(z&&v){const nv=casing(z,v,$("isname").checked);if(edCtx){const o=(D.para.get(edCtx.k)||"").normalize("NFC");D.para.set(edCtx.k,o.slice(0,edCtx.a)+nv+o.slice(edCtx.b));put("para");edCtx=null}$("edit").hidden=true;const os=oldsOf(z,M.get(z)).filter(x=>x!==nv),all=$("all").checked,np=all?await propagate(z,nv,os).catch(()=>0):0;D.sub.set(z,[os,nv]);put("sub");D.user.set(z,nv);all?D.only.delete(z):D.only.set(z,1);put("only");$("lockw").checked?D.lock.set(z,nv):D.lock.delete(z);put("lock");if(all){for(const key of D.para.keys())if(key.includes(z))mark(key,z);put("stale")}if(np){put("para");toast(`Đã đổi ${np} đoạn khác có chứa “${z}”.`)}D.auto.delete(z);D.nonm.delete(z);put("auto");put("nonm");$("isname").checked=false;$("edit").hidden=true;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit()}};
+$("fix").onclick=async()=>{const z=$("zh").value.trim(),v=DROP?"":$("vi").value.trim(),drop=DROP;DROP=false;if(z&&(v||drop)){const nv=v?casing(z,v,$("isname").checked):"";if(edCtx){const o=(D.para.get(edCtx.k)||"").normalize("NFC");D.para.set(edCtx.k,o.slice(0,edCtx.a)+nv+o.slice(edCtx.b));put("para");edCtx=null}$("edit").hidden=true;const os=oldsOf(z,M.get(z)).filter(x=>x!==nv),all=$("all").checked,np=all&&nv?await propagate(z,nv,os).catch(()=>0):0;D.sub.set(z,[os,nv]);put("sub");D.user.set(z,nv);all?D.only.delete(z):D.only.set(z,1);put("only");$("lockw").checked?D.lock.set(z,nv):D.lock.delete(z);put("lock");if(all){for(const key of D.para.keys())if(key.includes(z))mark(key,z);put("stale")}if(np){put("para");toast(`Đã đổi ${np} đoạn khác có chứa “${z}”.`)}D.auto.delete(z);D.nonm.delete(z);put("auto");put("nonm");$("isname").checked=false;$("edit").hidden=true;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit()}};
 $("prev").onclick=()=>go(page-1);$("next").onclick=()=>go(page+1);$("toc").onchange=e=>go(+e.target.value);
 const SUR="赵钱孙李周吴郑王冯陈卫蒋沈韩杨朱秦许何吕张孔曹严华金魏陶姜谢邹苏潘范彭鲁韦马苗方俞任袁柳唐罗薛雷贺倪汤殷郝安常傅卞齐康伍余顾孟黄穆萧尹姚邵汪祁毛狄米贝明戴宋庞熊纪舒屈项祝董梁杜阮蓝闵季贾路江童颜郭梅盛林钟徐邱骆高夏蔡田樊胡凌霍虞万柯卢莫叶白温庄晏瞿阎慕连容易廖曾关楚肖程陆";
 const BAD=/[的了是在他她你我它这那说道着过也就都不又和与个们吗呢啊吧把被对向从到要会能有没很还却便再已只将看笑问想来去上下里中时后前]/;
@@ -341,7 +342,16 @@ function mine(){const box=$("mine");box.textContent="";const fl=el("label"),fc=e
  const lr=el("div",null,"row"),li=el("input"),lb=el("button","🔒 Khóa");li.id="lockin";li.placeholder="Cụm cố định, vd: 逼着=bức, 知道=biết";li.style.flex="1";lb.id="lockbtn";lr.append(li,lb);box.append(el("div","Cụm đã khóa giữ nguyên nghĩa dù bạn sửa từ nằm trong nó. Cách nhau bằng dấu phẩy."),lr);
  lb.onclick=()=>{for(const part of li.value.split(/[,，;；\n]/)){const i=part.indexOf("="),z=(i<0?part:part.slice(0,i)).trim();if(z.length<2||!/\p{Script=Han}/u.test(z))continue;
    const v=(i<0?"":part.slice(i+1).trim())||D.user.get(z)||D.nm.get(z)||D.vp.get(z)||[...z].map(c=>D.vp.get(c)||D.pa.get(c)||c).join(" ");D.lock.set(z,v);if(D.user.has(z))D.user.set(z,v)}put("lock");commit()};
- for(const[k,v]of D.lock){const r=el("div",null,"row"),x=el("button","Mở khóa");r.append(el("span","🔒 "+k+" = "+v),x);x.onclick=()=>{D.lock.delete(k);put("lock");commit()};box.append(r)}for(const[k,v]of D.user){const r=document.createElement("div");r.className="row";const s=document.createElement("span"),x=document.createElement("button");s.textContent=k+" = "+v+(D.auto.has(k)?" (tự học)":"");x.textContent="Bỏ";x.onclick=()=>{D.user.delete(k);D.auto.delete(k);D.sub.delete(k);D.only.delete(k);D.lock.delete(k);put("lock");put("only");put("auto");put("sub");commit()};r.append(s,x);box.append(r)}for(const k of D.nonm.keys()){const r=el("div",null,"row"),x=el("button","Khôi phục");r.append(el("span",k+" (đã xóa name)"),x);x.onclick=()=>{D.nonm.delete(k);put("nonm");commit()};box.append(r)}}
+ const q=el("input"),out=el("div");q.placeholder=`Tìm trong ${D.user.size} từ: gõ chữ Trung hoặc nghĩa`;q.style.width="100%";q.value=MQ;box.append(q,out);
+ const list=()=>{out.textContent="";const f=MQ.trim().toLowerCase();if(!f)return;let n=0;
+  for(const[k,v]of new Map([...D.user,...D.lock])){if(!(k+" "+v).toLowerCase().includes(f))continue;if(++n>30){out.append(el("div","Còn nữa, gõ cụ thể hơn."));break}
+   const r=el("div",null,"row"),i=el("input"),ok=el("button","Lưu"),x=el("button","Bỏ");i.value=v;r.append(el("span",(D.lock.has(k)?"🔒 ":"")+k+" ="),i,ok,x);
+   ok.onclick=()=>{const nv=i.value.trim();D.user.set(k,nv);D.auto.delete(k);if(D.lock.has(k))D.lock.set(k,nv);put("auto");put("lock");commit()};
+   x.onclick=()=>{D.user.delete(k);D.auto.delete(k);D.sub.delete(k);D.only.delete(k);D.lock.delete(k);put("lock");put("only");put("auto");put("sub");commit()};out.append(r)}
+  for(const k of D.nonm.keys())if(k.includes(f)){const r=el("div",null,"row"),x=el("button","Khôi phục");r.append(el("span",k+" (đã xóa name)"),x);x.onclick=()=>{D.nonm.delete(k);put("nonm");commit()};out.append(r)}
+  if(!out.firstChild)out.append(el("div","Không thấy."))};
+ q.oninput=()=>{MQ=q.value;list()};list()}
+let MQ="",DROP=false,lastSpan=null;
 $("mine").parentNode.ontoggle=mine;
 async function saveText(){if(!cur){if(draft)draft.t=text;return}const v=await rq(os().get("b:"+cur)),st=os("readwrite");st.put({...v,t:text,r:Date.now()},"b:"+cur);await done(st);touch()}
 let pAt=null;
@@ -364,6 +374,14 @@ function related(z,v){const have=new Set([M.get(z),hanviet(z),...[...z].map(c=>M
    const l=[...new Set([j[0]?.[0]?.[0],...(j[1]||[]).flatMap(x=>x[1])].filter(Boolean).map(x=>x.toLowerCase()))].slice(0,8);st.textContent=l.length?"Google gợi ý: ":"Không có gợi ý.";l.forEach(x=>chip(x,()=>$("vi").value=x))}
   catch(e){st.textContent="Không tra được (cần mạng)."}};
  bt.onclick=ask;new MutationObserver(()=>{box.textContent=""}).observe($("edit"),{attributes:true})}
+for(const[d,f]of[["edit",()=>$("cancel").click()],["pdlg",()=>$("pdlg").hidden=true]]){const x=el("button","✕ Đóng");x.type="button";x.style.cssText="position:sticky;top:0;float:right;z-index:2";x.onclick=f;$(d).querySelector(".box").prepend(x)}
+{const x=el("button","✕ Đóng");x.type="button";x.onclick=()=>$("reader").classList.remove("opts");$("opts").prepend(x)}
+$("view").addEventListener("pointerdown",e=>{$("reader").classList.remove("opts");$("bar").classList.remove("more");lastSpan=e.target.closest("span[data-z]")},true);
+{const dr=el("button","🚫 Bỏ, không dịch"),one=el("button","Chỉ đổi ở chỗ này");dr.type=one.type="button";$("fix").before(dr,one);
+ dr.onclick=()=>{DROP=true;$("fix").click()};
+ one.onclick=()=>{const sp=lastSpan,p=sp&&sp.isConnected&&sp.parentNode;if(edCtx)return $("fix").click();if(!p||p.dataset.o===undefined||sp.dataset.z!==$("zh").value.trim())return toast("Chạm đúng từ cần sửa, hoặc dùng ✎ sửa đoạn.");
+  let j=text.indexOf("\n",+p.dataset.o);const key=text.slice(+p.dataset.o,j<0?text.length:j).trim();let nv=$("vi").value.trim();const old=sp.textContent;if(nv&&/^\p{Lu}/u.test(old))nv=nv[0].toUpperCase()+nv.slice(1);
+  sp.textContent=nv;D.para.set(key,[...p.childNodes].filter(n=>!(n.classList&&n.classList.contains("pe"))).map(n=>n.textContent).join("").replace(/ {2,}/g," ").trim());put("para");$("edit").hidden=true;getSelection().removeAllRanges();render()}}
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
