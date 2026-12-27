@@ -172,12 +172,12 @@ function loadRules(t){for(const l of t.split(/\r?\n/)){const i=l.indexOf("="),z=
 const hasUser=z=>{for(let a=0;a<z.length-1;a++)for(let n=2;n<=Math.min(userMax,z.length-a);n++)if(D.user.has(z.substr(a,n)))return true;return false};
 function rule(s,i){for(const[a,b,v]of LN.get(s[i])||[]){if(!s.startsWith(a,i))continue;const p=i+a.length,r=s.substr(p,8),m=r.match(PRO);let x=m&&m[0];if(!x)for(let n=4;n>1;n--){const k=r.slice(0,n);if(D.user.has(k)||(!D.nonm.has(k)&&D.nm.has(k))){x=k;break}}
  if(x&&s.startsWith(b,p+x.length)){const z=s.slice(i,p+x.length+b.length);if(crosses(s,i,i+z.length))continue;const xa=adapt(x,M.get(x)||x),r_=adapt(z,v.replace("{0}",xa?xa.v:x));if(xa&&r_)return[z,r_.v]}}}
-function match(s){const c=[];for(let i=0;i<s.length;i++){const max=Math.min(20,s.length-i,Math.max(userMax,D.nm.bk(s[i])?.x||1,D.vp.bk(s[i])?.x||1));for(let n=max;n>0;n--){const k=s.substr(i,n),v=M.get(k);if(v===undefined||D.cut.has(k)&&!D.user.has(k)||!spread(k)&&!D.lock.has(k)&&crosses(s,i,i+n))continue;const a=adapt(k,v);if(a)c.push([D.lock.has(k)?2:a.hit||n>1&&D.user.has(k)?1:0,n,i,k,a.v])}}
+function match(s){const c=[];for(let i=0;i<s.length;i++){const max=Math.min(20,s.length-i,Math.max(userMax,D.nm.bk(s[i])?.x||1,D.vp.bk(s[i])?.x||1));for(let n=max;n>0;n--){const k=s.substr(i,n),v=M.get(k);if(v===undefined||D.cut.has(k)&&!D.user.has(k)||!spread(k)&&!D.lock.has(k)&&crosses(s,i,i+n))continue;const a=adapt(k,v);if(a)c.push([D.lock.has(k)?2:a.hit||n>1&&D.user.has(k)&&!D.auto.has(k)?1:0,n,i,k,a.v])}}
  /* chọn cách tách tốt nhất cho cả đoạn, ưu tiên không cắt ngang từ thật */
  const edge=new Set([s.length]);if(SEG)for(const x of SEG.segment(s))edge.add(x.index);
  const from_=Array.from({length:s.length},()=>[]);for(const x of c)from_[x[2]].push(x);
  const best=new Float64Array(s.length+1),at=new Array(s.length);
- for(let i=s.length-1;i>=0;i--){let top=best[i+1],len=1,pick=null;
+ for(let i=s.length-1;i>=0;i--){let top=best[i+1]-100,len=1,pick=null;
   for(const[p,n,,k,v]of from_[i]){const sc=p*1000+n*n-(SEG?3*(!edge.has(i))+3*(!edge.has(i+n)):0)+best[i+n];if(sc>top||sc===top&&(!pick||n>len)){top=sc;len=n;pick=[k,v]}}
   best[i]=top;at[i]=pick}
  const out=[];for(let i=0;i<s.length;){const t=at[i]||[s[i],s[i],true];out.push(t);i+=t[0].length}return out}
@@ -280,7 +280,7 @@ $("zh").oninput=()=>$("hv").value=hanviet($("zh").value);
 $("usehv").onclick=()=>$("vi").value=$("hv").value;
 $("cancel").onclick=()=>{$("edit").hidden=true;getSelection().removeAllRanges()};
 function commit(){build();put("user");toc();render();mine()}
-$("fix").onclick=async()=>{const z=$("zh").value.trim(),v=DROP?"":$("vi").value.trim(),drop=DROP;DROP=false;if(z&&(v||drop)){const nv=v?casing(z,v,$("isname").checked):"";if(edCtx){const o=(D.para.get(edCtx.k)||"").normalize("NFC");D.para.set(edCtx.k,o.slice(0,edCtx.a)+nv+o.slice(edCtx.b));put("para");edCtx=null}$("edit").hidden=true;const os=oldsOf(z,M.get(z)).filter(x=>x!==nv),all=$("all").checked,np=all&&nv?await propagate(z,nv,os).catch(()=>0):0;D.sub.set(z,[os,nv]);put("sub");D.user.set(z,nv);all?D.only.delete(z):D.only.set(z,1);put("only");$("lockw").checked?D.lock.set(z,nv):D.lock.delete(z);put("lock");if(all){for(const key of D.para.keys())if(key.includes(z))mark(key,z);put("stale")}if(np){put("para");toast(`Đã đổi ${np} đoạn khác có chứa “${z}”.`)}D.auto.delete(z);D.nonm.delete(z);put("auto");put("nonm");$("isname").checked=false;$("edit").hidden=true;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit()}};
+$("fix").onclick=async()=>{const z=$("zh").value.trim(),v=DROP?"":$("vi").value.trim(),drop=DROP;DROP=false;if(z&&(v||drop)){const nv=v?casing(z,v,$("isname").checked):"";if(edCtx){const o=(D.para.get(edCtx.k)||"").normalize("NFC");D.para.set(edCtx.k,o.slice(0,edCtx.a)+nv+o.slice(edCtx.b));put("para");edCtx=null}$("edit").hidden=true;const os=oldsOf(z,M.get(z)).filter(x=>x!==nv),all=$("all").checked,np=all&&nv?await propagate(z,nv,os).catch(()=>0):0;D.sub.set(z,[os,nv]);put("sub");D.user.set(z,nv);all?D.only.delete(z):D.only.set(z,1);put("only");$("lockw").checked?D.lock.set(z,nv):D.lock.delete(z);put("lock");if(all){for(const key of D.para.keys())if(key.includes(z))mark(key,z);put("stale")}if(np){put("para");toast(`Đã đổi ${np} đoạn khác có chứa “${z}”.`)}D.auto.delete(z);D.nonm.delete(z);put("auto");put("nonm");$("isname").checked=false;$("edit").hidden=true;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit();if(nv)explain(z,nv)}};
 $("prev").onclick=()=>go(page-1);$("next").onclick=()=>go(page+1);$("toc").onchange=e=>go(+e.target.value);
 const SUR="赵钱孙李周吴郑王冯陈卫蒋沈韩杨朱秦许何吕张孔曹严华金魏陶姜谢邹苏潘范彭鲁韦马苗方俞任袁柳唐罗薛雷贺倪汤殷郝安常傅卞齐康伍余顾孟黄穆萧尹姚邵汪祁毛狄米贝明戴宋庞熊纪舒屈项祝董梁杜阮蓝闵季贾路江童颜郭梅盛林钟徐邱骆高夏蔡田樊胡凌霍虞万柯卢莫叶白温庄晏瞿阎慕连容易廖曾关楚肖程陆";
 const BAD=/[的了是在他她你我它这那说道着过也就都不又和与个们吗呢啊吧把被对向从到要会能有没很还却便再已只将看笑问想来去上下里中时后前]/;
@@ -356,8 +356,14 @@ function mine(){const box=$("mine");box.textContent="";const fl=el("label"),fc=e
    x.onclick=()=>{D.user.delete(k);D.auto.delete(k);D.sub.delete(k);D.only.delete(k);D.lock.delete(k);put("lock");put("only");put("auto");put("sub");commit()};out.append(r)}
   for(const k of D.nonm.keys())if(k.includes(f)){const r=el("div",null,"row"),x=el("button","Khôi phục");r.append(el("span",k+" (đã xóa name)"),x);x.onclick=()=>{D.nonm.delete(k);put("nonm");commit()};out.append(r)}
   if(!out.firstChild)out.append(el("div","Không thấy."))};
- q.oninput=()=>{MQ=q.value;list()};list()}
+ q.oninput=()=>{MQ=q.value;list()};list();
+ if(D.auto.size){const del=el("button",`Xóa ${D.auto.size} từ tự học`);del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent="Bấm lần nữa để xóa";return}
+  for(const k of[...D.auto.keys()]){D.user.delete(k);D.auto.delete(k)}put("auto");commit()};box.append(del)}}
 let MQ="",DROP=false,lastSpan=null;
+function explain(z,nv){const low=nv.toLowerCase(),sp=[...$("view").querySelectorAll("span[data-z]")];if(sp.some(x=>x.dataset.z===z&&x.textContent.toLowerCase().includes(low)))return;
+ const lock=[...D.lock.keys()].filter(k=>k!==z&&(k.includes(z)||z.includes(k)||[...z].some((c,i)=>i&&k.endsWith(z.slice(0,i))||i&&k.startsWith(z.slice(i))))&&text.includes(k));
+ const big=sp.find(x=>x.dataset.z!==z&&x.dataset.z.includes(z)),pin=[...D.para.keys()].some(k=>k.includes(z));
+ toast("Đã lưu nhưng chỗ này chưa đổi. "+(lock.length?"Vướng cụm đã khóa: "+lock.slice(0,3).join(", ")+" (mở khóa trong Từ của tôi).":big?`Chữ này đang nằm trong cụm “${big.dataset.z}”, hãy chạm vào cụm đó để sửa.`:pin?"Đoạn này đã ghim hoặc nạp bản dịch sẵn, sửa bằng nút ✎.":"Chưa rõ lý do, bạn gửi câu raw để kiểm tra."))}
 $("mine").parentNode.ontoggle=mine;
 async function saveText(){if(!cur){if(draft)draft.t=text;return}const v=await rq(os().get("b:"+cur)),st=os("readwrite");st.put({...v,t:text,r:Date.now()},"b:"+cur);await done(st);touch()}
 let pAt=null;
@@ -606,7 +612,7 @@ function learn(line,nt){const tk=[];convert.keep=true;try{convert(line,(t,z)=>{i
  const out=[];
  for(let i=0;i<tk.length&&out.length<12;){if(!tc[i]){i++;continue}const i0=i;let j=i;while(j+1<tk.length&&tc[j+1])j++;i=j+1;
   const g=tk.slice(i0,j+1);if(g.some(k=>!/\p{Script=Han}/u.test(k.z))||g.filter(k=>k.w.length).length>3)continue;
-  const z=g.map(k=>k.z).join("");if(z.length<2||z.length>12||!line.includes(z)||!realWord(line,z))continue;
+  const z=g.map(k=>k.z).join("");if(z.length<2||z.length>12||!line.includes(z)||!realWord(line,z)||!(segs(z).length==1||D.vp.get(z)!==undefined||D.nm.get(z)!==undefined||isName(v)))continue;
   const wS=first[i0],wE=first[j]+tk[j].w.length;let pa=0,na=m;for(let x=wS-1;x>=0;x--)if(mj[x]>=0){pa=mj[x]+1;break}for(let x=wE;x<n;x++)if(mj[x]>=0){na=mj[x];break}
   const nw=W1o.slice(pa,na);if(nw.length<1||nw.length>Math.min(8,z.length*2+1)||nw.some(w=>!/^[\p{L}\p{M}]+$/u.test(w)))continue;
   let v=nw.join(" ");const pv=W1o[pa-1],start=pa==0||/^[.!?…“"]$/.test(pv);if(!(/^\p{Lu}/u.test(nw[0])&&!start))v=casing(z,v,false);
