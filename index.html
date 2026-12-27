@@ -110,6 +110,7 @@ class Lz{constructor(){this.o=new Map;this.b={};this.c=new Map;this.n=0}
  delete(k){this.o.delete(k);this.bk(k[0])?.m.delete(k)}
  get size(){return this.n+this.o.size}
  [Symbol.iterator](){return this.o[Symbol.iterator]()}}
+const SEG=window.Intl&&Intl.Segmenter?new Intl.Segmenter("zh",{granularity:"word"}):null;
 const D={pa:new Lz,vp:new Lz,nm:new Lz,user:new Map,para:new Map,auto:new Map,nonm:new Map,sub:new Map,only:new Map,stale:new Map,lock:new Map,cut:new Map,chm:new Map};
 const isName=v=>/^\p{Lu}\S*(\s+\p{Lu}\S*)+$/u.test(v);
 var BAN=null;
@@ -135,7 +136,7 @@ function adapt(k,v){const key=k+"\u0001"+v;let r=MEMO.get(key);if(r!==undefined)
  if(!us.length)r={v,hit:false};else{const{out,hits}=swapAll(v,us),need=new Map;for(const u of us)need.set(u,(need.get(u)||0)+1);
   if((D.user.has(k)&&!D.auto.has(k))||[...need].every(([u,n])=>(hits.get(u)||0)>=n))r={v:out,hit:true};
   else{let m=null;if(us.length==1)try{m=parts(k,us[0],v,D.user.get(us[0]))}catch(e){}
-   r=m!==null?{v:m,hit:true}:FORCE?null:{v,hit:false}}}
+   const own=k.length==2||k.length<=4&&SEG&&[...SEG.segment(k)].length==1;r=m!==null?{v:m,hit:true}:FORCE&&!own?null:{v,hit:false}}}
  MEMO.set(key,r);return r}
 const count=(s,x)=>s.normalize("NFC").toLowerCase().split(x.normalize("NFC").toLowerCase()).length-1;
 function mark(key,z){const t=D.para.get(key);if(t!==undefined&&count(t,D.user.get(z))<freeCount(key,z))D.stale.set(key,z);else if(D.stale.get(key)===z)D.stale.delete(key)}
@@ -172,8 +173,13 @@ const hasUser=z=>{for(let a=0;a<z.length-1;a++)for(let n=2;n<=Math.min(userMax,z
 function rule(s,i){for(const[a,b,v]of LN.get(s[i])||[]){if(!s.startsWith(a,i))continue;const p=i+a.length,r=s.substr(p,8),m=r.match(PRO);let x=m&&m[0];if(!x)for(let n=4;n>1;n--){const k=r.slice(0,n);if(D.user.has(k)||(!D.nonm.has(k)&&D.nm.has(k))){x=k;break}}
  if(x&&s.startsWith(b,p+x.length)){const z=s.slice(i,p+x.length+b.length);if(crosses(s,i,i+z.length))continue;const xa=adapt(x,M.get(x)||x),r_=adapt(z,v.replace("{0}",xa?xa.v:x));if(xa&&r_)return[z,r_.v]}}}
 function match(s){const c=[];for(let i=0;i<s.length;i++){const max=Math.min(20,s.length-i,Math.max(userMax,D.nm.bk(s[i])?.x||1,D.vp.bk(s[i])?.x||1));for(let n=max;n>0;n--){const k=s.substr(i,n),v=M.get(k);if(v===undefined||D.cut.has(k)&&!D.user.has(k)||!spread(k)&&!D.lock.has(k)&&crosses(s,i,i+n))continue;const a=adapt(k,v);if(a)c.push([D.lock.has(k)?2:a.hit||n>1&&D.user.has(k)?1:0,n,i,k,a.v])}}
- c.sort((a,b)=>b[0]-a[0]||b[1]-a[1]||a[2]-b[2]);const at=new Array(s.length),used=new Uint8Array(s.length);
- next:for(const[,n,i,k,v]of c){for(let j=i;j<i+n;j++)if(used[j])continue next;used.fill(1,i,i+n);at[i]=[k,v]}
+ /* chọn cách tách tốt nhất cho cả đoạn, ưu tiên không cắt ngang từ thật */
+ const edge=new Set([s.length]);if(SEG)for(const x of SEG.segment(s))edge.add(x.index);
+ const from_=Array.from({length:s.length},()=>[]);for(const x of c)from_[x[2]].push(x);
+ const best=new Float64Array(s.length+1),at=new Array(s.length);
+ for(let i=s.length-1;i>=0;i--){let top=best[i+1],len=1,pick=null;
+  for(const[p,n,,k,v]of from_[i]){const sc=p*1000+n*n-(SEG?3*(!edge.has(i))+3*(!edge.has(i+n)):0)+best[i+n];if(sc>top||sc===top&&(!pick||n>len)){top=sc;len=n;pick=[k,v]}}
+  best[i]=top;at[i]=pick}
  const out=[];for(let i=0;i<s.length;){const t=at[i]||[s[i],s[i],true];out.push(t);i+=t[0].length}return out}
 function tokens(s){const out=[];let i=0,from=0;const flush=e=>{if(e>from)out.push(...match(s.slice(from,e)))};
  while(i<s.length){const ch=s[i],q=LN.has(ch)&&rule(s,i);if(q){flush(i);out.push(q);i+=q[0].length;from=i;continue}
@@ -360,7 +366,6 @@ async function editRaw(o,n,v){const d=v.length-n,old=text;text=text.slice(0,o)+v
  const move=[];for(const k of D.chm.keys()){const[bk,a]=k.split("\u0002");if(bk===bookName&&+a>=o)move.push([k,+a])}
  for(const[k]of move)D.chm.delete(k);for(const[,a]of move){const x=a>=o+n?a+d:a<o+v.length?a:null;if(x!==null)D.chm.set(bookName+"\u0002"+x,1)}put("chm");split();page=Math.min(page,CH.length-1);return true}
 /* từ thật theo bộ tách từ tiếng Trung của trình duyệt */
-const SEG=window.Intl&&Intl.Segmenter?new Intl.Segmenter("zh",{granularity:"word"}):null;
 const segs=z=>SEG?[...SEG.segment(z)].map(x=>x.segment):[z];
 function realWord(line,z){if(!SEG)return true;const b=new Set([line.length]);for(const x of SEG.segment(line))b.add(x.index);
  for(let i=line.indexOf(z);i>=0;i=line.indexOf(z,i+1))if(b.has(i)&&b.has(i+z.length))return segs(z).length<=3;return false}
@@ -382,6 +387,25 @@ $("view").addEventListener("pointerdown",e=>{$("reader").classList.remove("opts"
  one.onclick=()=>{const sp=lastSpan,p=sp&&sp.isConnected&&sp.parentNode;if(edCtx)return $("fix").click();if(!p||p.dataset.o===undefined||sp.dataset.z!==$("zh").value.trim())return toast("Chạm đúng từ cần sửa, hoặc dùng ✎ sửa đoạn.");
   let j=text.indexOf("\n",+p.dataset.o);const key=text.slice(+p.dataset.o,j<0?text.length:j).trim();let nv=$("vi").value.trim();const old=sp.textContent;if(nv&&/^\p{Lu}/u.test(old))nv=nv[0].toUpperCase()+nv.slice(1);
   sp.textContent=nv;D.para.set(key,[...p.childNodes].filter(n=>!(n.classList&&n.classList.contains("pe"))).map(n=>n.textContent).join("").replace(/ {2,}/g," ").trim());put("para");$("edit").hidden=true;getSelection().removeAllRanges();render()}}
+/* dọn watermark: tìm rồi để người dùng duyệt trước khi xóa */
+function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.set(t,{n,on})};
+ const AD=/(?:来源网址|本文网址|最新网址|手机阅读)[:：]?[^\n。！？]{0,80}|(?:请记住本书|本书首发|天才一秒记住|最新章节请|手机用户请)[^\n。！？]{0,60}[。！？]?|(?:https?:\/\/|www[.．。 ])[\w.．\-\/?=&%]{3,80}|[（(]本章未完[^）)\n]{0,30}[）)]/gi;
+ for(const m of text.matchAll(AD)){const t=m[0];add(t,text.split(t).length-1,true)}
+ const c=new Map;for(const l of text.split("\n")){const t=l.trim();if(t.length>=8&&t.length<=120&&!t.match(HEAD))c.set(t,(c.get(t)||0)+1)}
+ for(const[t,n]of c)if(n>=5)add(t,n,false);return[...found].slice(0,60)}
+{const bt=el("button","🧹 Dọn watermark");bt.type="button";$("dl").before(bt);
+ bt.onclick=()=>{const l=findAds();if(!l.length)return toast("Không thấy đoạn nào đáng ngờ.");
+  const w=el("div"),box=el("div",null,"box");w.id="pdlg2";w.style.cssText="position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px";
+  box.style.cssText="max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)";
+  box.append(el("b","Tích những đoạn cần xóa khỏi raw (đoạn lặp chưa tích sẵn, xem kỹ)"));
+  const cks=l.map(([t,o])=>{const lb=el("label"),c=el("input");lb.style.display="block";c.type="checkbox";c.checked=o.on;lb.append(c,` ${t} (${o.n} lần)`);box.append(lb);return[c,t]});
+  const ok=el("button","Xóa đoạn đã tích"),no=el("button","Đóng");no.onclick=()=>w.remove();box.append(ok,no);w.append(box);document.body.append(w);
+  ok.onclick=async()=>{const sel=cks.filter(x=>x[0].checked).map(x=>x[1]).sort((a,b)=>b.length-a.length);w.remove();if(!sel.length)return;
+   const r=[];for(const t of sel)for(let i=text.indexOf(t);i>=0;i=text.indexOf(t,i+t.length))if(!r.some(([x,y])=>i<y&&i+t.length>x))r.push([i,i+t.length]);r.sort((a,b)=>b[0]-a[0]);
+   const old=text,marks=[...D.chm.keys()].filter(k=>k.split("\u0002")[0]===bookName);let off=marks.map(k=>+k.split("\u0002")[1]);
+   for(const[x,y]of r){text=text.slice(0,x)+text.slice(y);off=off.map(a=>a>=y?a-(y-x):Math.min(a,x))}
+   try{await saveText()}catch(e){text=old;return toast("Không lưu được.")}
+   marks.forEach(k=>D.chm.delete(k));off.forEach(a=>D.chm.set(bookName+"\u0002"+a,1));put("chm");split();page=Math.min(page,CH.length-1);toc();render();toast(`Đã xóa ${r.length} chỗ.`)}}}
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
