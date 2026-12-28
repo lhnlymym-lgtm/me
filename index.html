@@ -204,7 +204,7 @@ function capper(){let cap=true,prev="",tail="";return t=>{let o="";for(const c o
  if(/[\p{L}\p{N}]/u.test(c)){if(cap){r=c.toUpperCase();cap=false}}
  else if(/[.!?…\n。！？]/.test(c))cap=true;
  else if(/[,;:]/.test(c))cap=false;
- else if(/[“‘"「『]/.test(c)&&(/[:,]/.test(prev)||/(^|\s)(nói|hỏi|đáp|hét|quát|mắng|rằng|đạo|thầm|lên tiếng)\s*$/i.test(tail)))cap=true;tail=(tail+c).slice(-14);
+ else if(/[“‘「『]/.test(c)||c==='"'&&(!tail||/[\s:,]$/.test(tail)))cap=true;tail=(tail+c).slice(-14);
  if(!/[\s\p{M}]/u.test(c))prev=c;o+=r}return o}}
 function convert(s,emit){let space=false,bol=true;const K=capper();for(const[z,v,raw]of tokens(s)){let t=v;if(!t){if(convert.keep)emit("",z);continue}if(!bol&&/^[ \t\u00a0\u3000]+$/.test(t))continue;bol=/\n$/.test(t)||bol&&!t.trim();if(!D.user.has(z))t=t.replace(/xem đến|xem tới/g,"nhìn thấy");if(/\p{Script=Han}/u.test(t))t=t.replace(/\p{Script=Han}+/gu,h=>" "+hanviet(h)+" ").replace(/ +/g," ").trim();
  const punct=raw&&/^[,.!?:;)”’…]/.test(t),open=/^[“‘(]/.test(t);
@@ -360,10 +360,16 @@ function mine(){const box=$("mine");box.textContent="";const fl=el("label"),fc=e
  if(D.auto.size){const del=el("button",`Xóa ${D.auto.size} từ tự học`);del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent="Bấm lần nữa để xóa";return}
   for(const k of[...D.auto.keys()]){D.user.delete(k);D.auto.delete(k)}put("auto");commit()};box.append(del)}}
 let MQ="",DROP=false,lastSpan=null;
+function fixLocked(z,nv,lock){const w=el("div"),box=el("div",null,"box");w.style.cssText="position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px";
+ box.style.cssText="max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)";box.append(el("b",`“${z}” chưa đổi vì vướng cụm đã khóa. Sửa luôn tại đây:`));
+ const rows=[z,...lock].map(k=>{const r=el("div",null,"row"),i=el("input"),c=el("input"),lb=el("label");i.value=k===z?nv:D.lock.get(k);c.type="checkbox";c.checked=k!==z;lb.append(c," khóa");r.append(el("span",k+" ="),i,lb);box.append(r);return[k,i,c]});
+ const ok=el("button","Lưu"),no=el("button","Đóng");no.onclick=()=>w.remove();box.append(ok,no);w.append(box);document.body.append(w);
+ ok.onclick=()=>{for(const[k,i,c]of rows){const v=i.value.trim();D.user.set(k,v);D.auto.delete(k);if(c.checked)D.lock.set(k,v);else D.lock.delete(k)}put("auto");put("lock");w.remove();commit()}}
 function explain(z,nv){const low=nv.toLowerCase(),sp=[...$("view").querySelectorAll("span[data-z]")];if(sp.some(x=>x.dataset.z===z&&x.textContent.toLowerCase().includes(low)))return;
  const lock=[...D.lock.keys()].filter(k=>k!==z&&(k.includes(z)||z.includes(k)||[...z].some((c,i)=>i&&k.endsWith(z.slice(0,i))||i&&k.startsWith(z.slice(i))))&&text.includes(k));
  const big=sp.find(x=>x.dataset.z!==z&&x.dataset.z.includes(z)),pin=[...D.para.keys()].some(k=>k.includes(z));
- toast("Đã lưu nhưng chỗ này chưa đổi. "+(lock.length?"Vướng cụm đã khóa: "+lock.slice(0,3).join(", ")+" (mở khóa trong Từ của tôi).":big?`Chữ này đang nằm trong cụm “${big.dataset.z}”, hãy chạm vào cụm đó để sửa.`:pin?"Đoạn này đã ghim hoặc nạp bản dịch sẵn, sửa bằng nút ✎.":"Chưa rõ lý do, bạn gửi câu raw để kiểm tra."))}
+ if(lock.length)return fixLocked(z,nv,lock.slice(0,4));
+ toast("Đã lưu nhưng chỗ này chưa đổi. "+(big?`Chữ này đang nằm trong cụm “${big.dataset.z}”, hãy chạm vào cụm đó để sửa.`:pin?"Đoạn này đã ghim hoặc nạp bản dịch sẵn, sửa bằng nút ✎.":"Chưa rõ lý do, bạn gửi câu raw để kiểm tra."))}
 $("mine").parentNode.ontoggle=mine;
 async function saveText(){if(!cur){if(draft)draft.t=text;return}const v=await rq(os().get("b:"+cur)),st=os("readwrite");st.put({...v,t:text,r:Date.now()},"b:"+cur);await done(st);touch()}
 let pAt=null;
@@ -400,12 +406,13 @@ function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.
  const c=new Map;for(const l of text.split("\n")){const t=l.trim();if(t.length>=8&&t.length<=120&&!t.match(HEAD))c.set(t,(c.get(t)||0)+1)}
  for(const[t,n]of c)if(n>=5)add(t,n,false);return[...found].slice(0,60)}
 {const bt=el("button","🧹 Dọn watermark");bt.type="button";$("dl").before(bt);
- bt.onclick=()=>{const l=findAds();if(!l.length)return toast("Không thấy đoạn nào đáng ngờ.");
+ bt.onclick=()=>{const l=findAds();
   const w=el("div"),box=el("div",null,"box");w.id="pdlg2";w.style.cssText="position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px";
   box.style.cssText="max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)";
   box.append(el("b","Tích những đoạn cần xóa khỏi raw (đoạn lặp chưa tích sẵn, xem kỹ)"));
   const cks=l.map(([t,o])=>{const lb=el("label"),c=el("input");lb.style.display="block";c.type="checkbox";c.checked=o.on;lb.append(c,` ${t} (${o.n} lần)`);box.append(lb);return[c,t]});
-  const ok=el("button","Xóa đoạn đã tích"),no=el("button","Đóng");no.onclick=()=>w.remove();box.append(ok,no);w.append(box);document.body.append(w);
+  const own=el("textarea"),addb=el("button","Thêm đoạn này"),ok=el("button","Xóa đoạn đã tích"),no=el("button","Đóng");own.placeholder="Dán đoạn raw bạn muốn xóa khỏi cả truyện";own.style.cssText="width:100%;font:inherit";
+  addb.onclick=()=>{const t=own.value.trim();if(!t)return;const n=text.split(t).length-1;if(!n)return toast("Không tìm thấy đoạn này trong raw.");const lb=el("label"),c=el("input");lb.style.display="block";c.type="checkbox";c.checked=true;lb.append(c,` ${t} (${n} lần)`);own.before(lb);cks.push([c,t]);own.value=""};box.append(own,addb);no.onclick=()=>w.remove();box.append(ok,no);w.append(box);document.body.append(w);
   ok.onclick=async()=>{const sel=cks.filter(x=>x[0].checked).map(x=>x[1]).sort((a,b)=>b.length-a.length);w.remove();if(!sel.length)return;
    const r=[];for(const t of sel)for(let i=text.indexOf(t);i>=0;i=text.indexOf(t,i+t.length))if(!r.some(([x,y])=>i<y&&i+t.length>x))r.push([i,i+t.length]);r.sort((a,b)=>b[0]-a[0]);
    const old=text,marks=[...D.chm.keys()].filter(k=>k.split("\u0002")[0]===bookName);let off=marks.map(k=>+k.split("\u0002")[1]);
