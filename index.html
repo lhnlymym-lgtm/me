@@ -4,9 +4,9 @@
 <title>Convert truyện Trung → Việt</title>
 <meta name="claude:search" content="Công cụ convert cả file truyện chữ tiếng Trung sang tiếng Việt bằng từ điển kiểu Quick Translator. Tìm tên nhân vật, sửa nghĩa từ theo ý mình và tải file kết quả.">
 <style>
-:root{--bg:#eef2ef;--fg:#1c2b27;--card:#fff;--line:#c5d1cb;--ac:#14675a;--on:#fff;--hl:#ffe9a6;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a18;--fg:#dce7e2;--card:#1a2522;--line:#34463f;--ac:#6cc7b4;--on:#0d201c;--hl:#5a4a12;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121a18;--fg:#dce7e2;--card:#1a2522;--line:#34463f;--ac:#6cc7b4;--on:#0d201c;--hl:#5a4a12;color-scheme:dark}
+:root{--bg:#fdf0f4;--fg:#3a2029;--card:#fff;--line:#ebc4d2;--ac:#b83266;--on:#fff;--hl:#ffe9a6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1216;--fg:#f3e0e7;--card:#2a1a20;--line:#4d2f3a;--ac:#f293b7;--on:#2b0d19;--hl:#5a4a12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1216;--fg:#f3e0e7;--card:#2a1a20;--line:#4d2f3a;--ac:#f293b7;--on:#2b0d19;--hl:#5a4a12;color-scheme:dark}
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
 main{max-width:760px;margin:auto;padding:16px}h1{font:700 1.6rem Georgia,serif;margin:0}h2{font-size:1.05rem;margin:22px 0 6px}
@@ -45,19 +45,19 @@ summary{cursor:pointer}.bk small{display:block;opacity:.65}.tag{font-size:.75rem
 #reader.full.opts #opts{position:fixed;left:8px;right:8px;bottom:104px;max-height:60vh;overflow:auto;z-index:13;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 #view.rng{-webkit-user-select:none;user-select:none}#view span.st{background:var(--hl)}
 #rdlg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px}#rdlg[hidden],#lgf[hidden]{display:none}#rdlg .box{background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)}#edit .box,#pdlg .box{max-height:85vh;overflow:auto;overscroll-behavior:contain}
+details>summary{cursor:pointer;padding:8px 0;font-weight:600}
 </style></head><body><main>
 <h1>Convert truyện Trung → Việt</h1>
 <div class="row"><button id="t1">Convert</button><button id="t2">Tủ truyện</button></div>
 <div class="row" id="sy"><span>☁ <span id="symsg">Đang kết nối kho đồng bộ…</span></span><button id="synow">Đồng bộ ngay</button></div>
-<div id="pc"><h2>1. Từ điển (đã gắn sẵn)</h2>
+<div id="pc"><details><summary>📖 Từ điển (đã gắn sẵn)</summary>
 <div>Nếu muốn, nạp thêm file riêng: <b>ChinesePhienAmWords.txt</b>, <b>VietPhrase.txt</b>, <b>Names.txt</b>. Mỗi dòng dạng <code>中文=nghĩa</code>.</div>
-<div class="row"><input type="file" id="dicts" multiple accept=".txt"></div><div id="dstat">Đang nạp từ điển, chờ vài giây…</div>
-<h2>2. Chọn file truyện (.txt)</h2>
+<div class="row"><input type="file" id="dicts" multiple accept=".txt"></div></details><div id="dstat">Đang nạp từ điển, chờ vài giây…</div>
+<h2>Chọn file truyện (.txt)</h2>
 <div class="row"><input type="file" id="book" accept=".txt"><span id="bstat"></span></div>
-<h2>3. Tên nhân vật</h2>
-<div class="row"><button id="find">Tìm tên trong truyện</button><button id="save">Lưu các tên đã chọn</button></div><div id="names"></div>
+<details><summary>👤 Tên nhân vật</summary><div class="row"><button id="find">Tìm tên trong truyện</button><button id="save">Lưu các tên đã chọn</button></div><div id="names"></div></details>
 <div class="row"><button id="keep">OK, lưu vào tủ truyện</button><span id="kmsg"></span></div>
-<details id="gx"><summary>🔎 Lọc truyện trong nhóm Telegram</summary>
+<details><summary>✈ Telegram</summary><details id="gx"><summary>🔎 Lọc truyện trong nhóm Telegram</summary>
 <div>Trên Telegram Desktop: mở nhóm → ⋮ → Export chat history → định dạng JSON, không cần tải file. Rồi chọn <b>result.json</b> ở đây.</div>
 <div class="row"><input type="file" id="gxf" accept=".json"></div><div>Hoặc dán link kênh/nhóm công khai (chỉ đọc được link xem trước trên web được):</div><div class="row"><input id="gxu" placeholder="https://t.me/tenkenh"><button id="gxb">Đọc link</button></div>
 <div class="row"><input id="gxq" placeholder="Từ khóa, #tag, -loại trừ"><select id="gxk"><option value="">Mọi loại</option><option>Nam nữ</option><option>Đam mỹ</option><option>Bách hợp</option><option>Chưa rõ</option></select></div>
@@ -68,7 +68,7 @@ summary{cursor:pointer}.bk small{display:block;opacity:.65}.tag{font-size:.75rem
 <div class="row"><button id="tgg">Cập nhật danh sách</button><input id="tgc" placeholder="Chat ID (tự điền)" style="width:150px"><button id="tgp">Gửi bản convert về Telegram</button></div>
 <div class="row"><input id="tgq" placeholder="Lọc theo từ khóa (Trung hoặc Việt, không dấu cũng được)" style="flex:1"></div>
 <div class="row"><button id="tgb">Bật bot trả lời</button><span>Khi bật, nhắn từ khóa cho bot trong Telegram, bot trả danh sách; gõ /get số để nhận file. Cần giữ trang này mở.</span></div>
-<div id="tgl" class="chs" style="max-height:340px"></div><div id="tgm"></div></details></div>
+<div id="tgl" class="chs" style="max-height:340px"></div><div id="tgm"></div></details></details></div>
 <div id="pl" hidden><h2>Truyện đã lưu</h2><div class="row"><input id="q" placeholder="Tìm tên truyện hoặc thẻ" style="flex:1"><select id="tagf" aria-label="Lọc theo thẻ"></select></div>
 <div class="row"><label><input type="checkbox" id="group"> Xếp theo thẻ</label><button id="openall">Mở tất cả</button><button id="closeall">Thu gọn tất cả</button></div><div id="shelf"></div></div>
 <div id="reader"><h2>Đọc và sửa</h2>
@@ -221,7 +221,7 @@ function split(){let found=[...text.matchAll(HEAD)];if(found.length<2){const x=[
  for(const k of D.chm.keys()){const[bk,o]=k.split("\u0002");if(bk!==bookName)continue;const i=+o;let j=text.indexOf("\n",i);if(j<0)j=text.length;const t=text.slice(i,j).trim();if(!t)continue;const h=hs.find(h=>h.i===i);if(h)h.m=k;else hs.push({i,n:j-i,t,m:k})}
  hs.sort((a,b)=>a.i-b.i);let part=0;
  const add=(t,from,to,m)=>{const raw=text.slice(from,to),lead=(raw.match(/^\s*\n/)||[""])[0].length,b=raw.slice(lead);if(b.trim()||m||/^(第.{1,9}[卷部篇]|卷|quyển|phần)/i.test(t))CH.push({t,b,o:from+lead,m})};
- const seg=(t,from,to,m,whole)=>{if(auto&&to-from<=8000||whole)return add(t,from,to,m);let k=1;for(let i=from;i<to||i===from&&m;){let j=text.indexOf("\n",i+2000);j=j<0||j>=to?to:j+1;add(t?(k>1?t+" ("+k+")":t):"Phần "+(++part),i,j,k>1?undefined:m);k++;if(j<=i)break;i=j}};
+ const seg=(t,from,to,m,whole)=>{if(auto&&to-from<=8000||whole)return add(t,from,to,m);let k=1;for(let i=from;i<to||i===from&&m;){let j=text.indexOf("\n",i+3000);j=j<0||j>=to?to:j+1;add(t?(k>1?t+" ("+k+")":t):"Phần "+(++part),i,j,k>1?undefined:m);k++;if(j<=i)break;i=j}};
  seg(auto?"Mở đầu":hs.length?"Phần "+(++part):"",0,hs.length?hs[0].i:text.length,undefined,!!hs[0]?.m);
  let pend=null;
  hs.forEach((h,k)=>{const nx=hs[k+1],from=h.i+h.n,to=nx?nx.i:text.length;
@@ -339,7 +339,7 @@ function card(b){const d=el("details",null,"bk"),s=el("summary");s.append(el("b"
   ch.ontoggle=async()=>{if(!ch.open||cl.firstChild)return;const v=await rq(os().get("b:"+b.id)),T=text,C=CH;text=v.t;split();const list=CH;text=T;CH=C;
    sm.textContent=`Danh sách chương (${list.length})`;list.forEach((c,i)=>{const o=el("button",title(c.t));o.onclick=()=>read_(b,i);cl.append(o)})};
   const af=el("input"),al=el("label","➕ Nối thêm file .txt vào cuối truyện: ");af.type="file";af.accept=".txt";af.multiple=true;al.append(af);
-   af.onchange=async()=>{try{const fs=[...af.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));if(!fs.length)return;const v=await rq(os().get("b:"+b.id));let t=v.t;for(const f of fs)t+="\n"+await read(f);const st=os("readwrite");st.put({...v,t,r:Date.now()},"b:"+b.id);await done(st);touch();if(cur==b.id)open_(t,b.n,page);toast(`Đã nối ${fs.length} file vào “${shown(b)}”`);ch.open=false;cl.textContent="";af.value=""}catch(e){toast("Không nối được file (hết chỗ?)")}};
+   af.onchange=async()=>{try{const fs=[...af.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));if(!fs.length)return;const v=await rq(os().get("b:"+b.id));let t=v.t;let added=0;for(const f of fs){const p=newPart(t,await read(f));if(p){t+="\n"+p;added+=p.length}}if(!added){af.value="";return toast("Không có phần mới để nối.")}const st=os("readwrite");st.put({...v,t,r:Date.now()},"b:"+b.id);await done(st);touch();if(cur==b.id)open_(t,b.n,page);toast(`Đã nối ${added} chữ mới vào “${shown(b)}”`);ch.open=false;cl.textContent="";af.value=""}catch(e){toast("Không nối được file (hết chỗ?)")}};
    d.append(r,al,fc,ch,ed)});return d}
 $("q").oninput=$("tagf").onchange=$("group").onchange=()=>{PG.clear();draw()};
 $("openall").onclick=()=>$("shelf").querySelectorAll("details.bk,details.gr").forEach(d=>d.open=true);
@@ -410,6 +410,11 @@ $("view").addEventListener("pointerdown",e=>{$("reader").classList.remove("opts"
 function junk(src){const out=new Map,W=/[!-\/:-@\[-`{-~０-９｛｝＋＝｜＜＞′〇Ⅰ-ⅿ貳叁陸]/g,H=/[{}\\|<>^$*=+#@~`\/;｛｝＋＝｜＜＞′〇Ⅰ-ⅿ貳叁陸]/g,N="零一二三四五六七八九十群";
  for(const m of src.matchAll(/[^。，！？“”…：、；」』「『\n\r]{5,}/g)){const r=m[0],at=[...r.matchAll(W)].map(x=>x.index);if(at.length<4)continue;let a=at[0],b=at[at.length-1]+1;while(a>0&&N.includes(r[a-1]))a--;while(b<r.length&&N.includes(r[b]))b++;
   const t=r.slice(a,b).trim(),h=(t.match(H)||[]).length;if(t.length>=5&&h>=2&&(t.match(W)||[]).length/t.length>=.25&&!/^[\x20-\x7e]*[a-z]{4}/i.test(t))out.set(t,h>=3)}return out}
+function newPart(old,add){const L=x=>x.split("\n").map(l=>l.trim()).filter(Boolean),o=L(old),n=L(add);
+ const pos=new Map;n.forEach((l,i)=>{let a=pos.get(l);a?a.push(i):pos.set(l,[i])});
+ for(let off=0;off<40&&o.length-off>=3;off++){const k=o.slice(o.length-off-3,o.length-off),hit=(pos.get(k[2])||[]).filter(i=>n[i-1]===k[1]&&n[i-2]===k[0]).pop();
+  if(hit!==undefined){const tail=new Set(o.slice(o.length-off));let i=hit+1;while(i<n.length&&tail.has(n[i]))i++;return n.slice(i).join("\n")}}
+ const have=new Set(o);let i=0;while(i<n.length&&have.has(n[i]))i++;return n.slice(i).join("\n")}
 function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.set(t,{n,on})};
  const AD=/(?:来源网址|本文网址|最新网址|手机阅读)[:：]?[^\n。！？]{0,80}|(?:请记住本书|本书首发|天才一秒记住|最新章节请|手机用户请)[^\n。！？]{0,60}[。！？]?|(?:https?:\/\/|www[.．。 ])[\w.．\-\/?=&%]{3,80}|[（(]本章未完[^）)\n]{0,30}[）)]/gi;
  for(const m of text.matchAll(AD)){const t=m[0];add(t,text.split(t).length-1,true)}
@@ -429,6 +434,7 @@ function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.
    for(const[x,y]of r){text=text.slice(0,x)+text.slice(y);off=off.map(a=>a>=y?a-(y-x):Math.min(a,x))}
    try{await saveText()}catch(e){text=old;return toast("Không lưu được.")}
    marks.forEach(k=>D.chm.delete(k));off.forEach(a=>D.chm.set(bookName+"\u0002"+a,1));put("chm");split();page=Math.min(page,CH.length-1);toc();render();toast(`Đã xóa ${r.length} chỗ.`)}}}
+{const rows=[...new Set(["dl","mex"].map(i=>$(i).closest(".row")))],d=el("details");d.append(el("summary","⋯ Công cụ & sao lưu"));rows[0].before(d);d.append(...rows)}
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
@@ -752,8 +758,8 @@ async function apply(merged,local,names){let dict=false,shelfCh=false;const chan
  if(shelfCh&&tab==2)shelf()}
 let syncing=false,again=false,syT=0;
 const online=location.protocol.startsWith("http");
-function touch(){if(syncing||!online)return;clearTimeout(syT);syT=setTimeout(sync,15000)}
-addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>{if(syT){clearTimeout(syT);syT=0;sync()}});
+function touch(){if(syncing||!online)return;clearTimeout(syT);syT=setTimeout(sync,4000)}
+addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>{if(!document.hidden||syT){clearTimeout(syT);syT=0;sync()}});
 async function sync(){if(!online){smsg("Chỉ đồng bộ khi mở bằng link web.");return}if(!idbReady||D.vp.size<1000){setTimeout(sync,1500);return}if(syncing){again=true;return}syncing=true;
  try{smsg("Đang đồng bộ…");const names=new Set(JSON.parse(await api()));
   let remote=new Map,base=new Map,head=null,head0=null;
@@ -772,5 +778,5 @@ async function sync(){if(!online){smsg("Chỉ đồng bộ khi mở bằng link 
  finally{syncing=false;if(again){again=false;touch()}}}
 $("synow").onclick=sync;
 
-smsg("Bấm “Đồng bộ ngay” để lấy bản mới. Sau đó thay đổi sẽ tự đồng bộ.");
+sync();
 </script></body></html>
