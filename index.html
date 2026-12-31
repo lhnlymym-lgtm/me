@@ -114,7 +114,7 @@ const SEG=window.Intl&&Intl.Segmenter?new Intl.Segmenter("zh",{granularity:"word
 const D={pa:new Lz,vp:new Lz,nm:new Lz,user:new Map,para:new Map,auto:new Map,nonm:new Map,sub:new Map,only:new Map,stale:new Map,lock:new Map,cut:new Map,chm:new Map};
 const isName=v=>/^\p{Lu}\S*(\s+\p{Lu}\S*)+$/u.test(v);
 var BAN=null;
-const M={get(k){if(k===BAN)return undefined;let v=D.user.get(k)??D.lock.get(k);if(v!==undefined)return v;const no=D.nonm.has(k);if(!no){v=D.nm.get(k);if(v!==undefined)return v;v=FOUND.get(k);if(v!==undefined)return v}v=D.vp.get(k);if(v!==undefined&&!(no&&isName(v)))return v;return k.length==1?D.pa.get(k):undefined},has(k){return this.get(k)!==undefined}};
+const M={get(k){if(k===BAN)return undefined;let v=D.user.get(bookName+"\u0004"+k)??D.user.get(k)??D.lock.get(k);if(v!==undefined)return v;const no=D.nonm.has(k);if(!no){v=D.nm.get(k);if(v!==undefined)return v;v=FOUND.get(k);if(v!==undefined)return v}v=D.vp.get(k);if(v!==undefined&&!(no&&isName(v)))return v;return k.length==1?D.pa.get(k):undefined},has(k){return this.get(k)!==undefined}};
 let userMax=1;
 const FOUND=new Map;
 /* Đổi nghĩa lan theo gốc Hán: từ bạn tự sửa được áp vào mọi cụm, mẫu câu và đoạn ghim có chứa nó */
@@ -173,7 +173,7 @@ function loadRules(t){for(const l of t.split(/\r?\n/)){const i=l.indexOf("="),z=
 const hasUser=z=>{for(let a=0;a<z.length-1;a++)for(let n=2;n<=Math.min(userMax,z.length-a);n++)if(D.user.has(z.substr(a,n)))return true;return false};
 function rule(s,i){for(const[a,b,v]of LN.get(s[i])||[]){if(!s.startsWith(a,i))continue;const p=i+a.length,r=s.substr(p,8),m=r.match(PRO);let x=m&&m[0];if(!x)for(let n=4;n>1;n--){const k=r.slice(0,n);if(D.user.has(k)||(!D.nonm.has(k)&&D.nm.has(k))){x=k;break}}
  if(x&&s.startsWith(b,p+x.length)){const z=s.slice(i,p+x.length+b.length);if(crosses(s,i,i+z.length))continue;const xa=adapt(x,M.get(x)||x),r_=adapt(z,v.replace("{0}",xa?xa.v:x));if(xa&&r_)return[z,r_.v]}}}
-function match(s){const c=[];for(let i=0;i<s.length;i++){const max=Math.min(20,s.length-i,Math.max(userMax,D.nm.bk(s[i])?.x||1,D.vp.bk(s[i])?.x||1));for(let n=max;n>0;n--){const k=s.substr(i,n),v=M.get(k);if(v===undefined||D.cut.has(k)&&!D.user.has(k)||!spread(k)&&!D.lock.has(k)&&crosses(s,i,i+n))continue;const a=adapt(k,v);if(a)c.push([D.lock.has(k)?2:a.hit||n>1&&D.user.has(k)&&!D.auto.has(k)?1:0,n,i,k,a.v])}}
+function match(s){const c=[];for(let i=0;i<s.length;i++){const max=Math.min(20,s.length-i,Math.max(userMax,D.nm.bk(s[i])?.x||1,D.vp.bk(s[i])?.x||1));for(let n=max;n>0;n--){const k=s.substr(i,n),v=M.get(k);if(v===undefined||D.cut.has(k)&&!D.user.has(k)||!spread(k)&&!D.lock.has(k)&&crosses(s,i,i+n))continue;const a=adapt(k,v);if(a)c.push([D.lock.has(k)?2:a.hit||n>1&&(D.user.has(k)&&!D.auto.has(k)||D.user.has(bookName+"\u0004"+k))?1:0,n,i,k,a.v])}}
  /* chọn cách tách tốt nhất cho cả đoạn, ưu tiên không cắt ngang từ thật */
  const edge=new Set([s.length]);if(SEG)for(const x of SEG.segment(s))edge.add(x.index);
  const from_=Array.from({length:s.length},()=>[]);for(const x of c)from_[x[2]].push(x);
@@ -221,7 +221,7 @@ function split(){let found=[...text.matchAll(HEAD)];if(found.length<2){const x=[
  for(const k of D.chm.keys()){const[bk,o]=k.split("\u0002");if(bk!==bookName)continue;const i=+o;let j=text.indexOf("\n",i);if(j<0)j=text.length;const t=text.slice(i,j).trim();if(!t)continue;const h=hs.find(h=>h.i===i);if(h)h.m=k;else hs.push({i,n:j-i,t,m:k})}
  hs.sort((a,b)=>a.i-b.i);let part=0;
  const add=(t,from,to,m)=>{const raw=text.slice(from,to),lead=(raw.match(/^\s*\n/)||[""])[0].length,b=raw.slice(lead);if(b.trim()||m||/^(第.{1,9}[卷部篇]|卷|quyển|phần)/i.test(t))CH.push({t,b,o:from+lead,m})};
- const seg=(t,from,to,m,whole)=>{if(auto||whole)return add(t,from,to,m);let k=1;for(let i=from;i<to||i===from&&m;){let j=text.indexOf("\n",i+4000);j=j<0||j>=to?to:j+1;add(t?(k>1?t+" ("+k+")":t):"Phần "+(++part),i,j,k>1?undefined:m);k++;if(j<=i)break;i=j}};
+ const seg=(t,from,to,m,whole)=>{if(auto&&to-from<=8000||whole)return add(t,from,to,m);let k=1;for(let i=from;i<to||i===from&&m;){let j=text.indexOf("\n",i+2000);j=j<0||j>=to?to:j+1;add(t?(k>1?t+" ("+k+")":t):"Phần "+(++part),i,j,k>1?undefined:m);k++;if(j<=i)break;i=j}};
  seg(auto?"Mở đầu":hs.length?"Phần "+(++part):"",0,hs.length?hs[0].i:text.length,undefined,!!hs[0]?.m);
  let pend=null;
  hs.forEach((h,k)=>{const nx=hs[k+1],from=h.i+h.n,to=nx?nx.i:text.length;
@@ -286,7 +286,7 @@ $("zh").oninput=()=>$("hv").value=hanviet($("zh").value);
 $("usehv").onclick=()=>$("vi").value=$("hv").value;
 $("cancel").onclick=()=>{$("edit").hidden=true;getSelection().removeAllRanges()};
 function commit(){build();put("user");toc();render();mine()}
-$("fix").onclick=async()=>{const z=$("zh").value.trim(),v=DROP?"":$("vi").value.trim(),drop=DROP;DROP=false;if(z&&(v||drop)){const nv=v?casing(z,v,$("isname").checked):"";if(edCtx){const o=(D.para.get(edCtx.k)||"").normalize("NFC");D.para.set(edCtx.k,o.slice(0,edCtx.a)+nv+o.slice(edCtx.b));put("para");edCtx=null}$("edit").hidden=true;const os=oldsOf(z,M.get(z)).filter(x=>x!==nv),all=$("all").checked,np=all&&nv?await propagate(z,nv,os).catch(()=>0):0;D.sub.set(z,[os,nv]);put("sub");D.user.set(z,nv);all?D.only.delete(z):D.only.set(z,1);put("only");$("lockw").checked?D.lock.set(z,nv):D.lock.delete(z);put("lock");if(all){for(const key of D.para.keys())if(key.includes(z))mark(key,z);put("stale")}if(np){put("para");toast(`Đã đổi ${np} đoạn khác có chứa “${z}”.`)}D.auto.delete(z);D.nonm.delete(z);put("auto");put("nonm");$("isname").checked=false;$("edit").hidden=true;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit();if(nv)explain(z,nv)}};
+$("fix").onclick=async()=>{const z=$("zh").value.trim(),v=DROP?"":$("vi").value.trim(),drop=DROP;DROP=false;if(z&&(v||drop)){const nv=v?casing(z,v,$("isname").checked):"";if(edCtx){const o=(D.para.get(edCtx.k)||"").normalize("NFC");D.para.set(edCtx.k,o.slice(0,edCtx.a)+nv+o.slice(edCtx.b));put("para");edCtx=null}$("edit").hidden=true;const bk=bookName+"\u0004"+z;if(!drop&&($("isname").checked||D.user.has(bk))){D.user.set(bk,nv);D.nonm.delete(z);put("nonm");$("isname").checked=false;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit();toast("Đã lưu tên riêng cho truyện này.");return}const os=oldsOf(z,M.get(z)).filter(x=>x!==nv),all=$("all").checked,np=all&&nv?await propagate(z,nv,os).catch(()=>0):0;D.sub.set(z,[os,nv]);put("sub");D.user.set(z,nv);all?D.only.delete(z):D.only.set(z,1);put("only");$("lockw").checked?D.lock.set(z,nv):D.lock.delete(z);put("lock");if(all){for(const key of D.para.keys())if(key.includes(z))mark(key,z);put("stale")}if(np){put("para");toast(`Đã đổi ${np} đoạn khác có chứa “${z}”.`)}D.auto.delete(z);D.nonm.delete(z);put("auto");put("nonm");$("isname").checked=false;$("edit").hidden=true;getSelection().removeAllRanges();if(document.activeElement)document.activeElement.blur();commit();if(nv)explain(z,nv)}};
 $("prev").onclick=()=>go(page-1);$("next").onclick=()=>go(page+1);$("toc").onchange=e=>go(+e.target.value);
 const SUR="赵钱孙李周吴郑王冯陈卫蒋沈韩杨朱秦许何吕张孔曹严华金魏陶姜谢邹苏潘范彭鲁韦马苗方俞任袁柳唐罗薛雷贺倪汤殷郝安常傅卞齐康伍余顾孟黄穆萧尹姚邵汪祁毛狄米贝明戴宋庞熊纪舒屈项祝董梁杜阮蓝闵季贾路江童颜郭梅盛林钟徐邱骆高夏蔡田樊胡凌霍虞万柯卢莫叶白温庄晏瞿阎慕连容易廖曾关楚肖程陆";
 const BAD=/[的了是在他她你我它这那说道着过也就都不又和与个们吗呢啊吧把被对向从到要会能有没很还却便再已只将看笑问想来去上下里中时后前]/;
@@ -358,7 +358,7 @@ function mine(){const box=$("mine");box.textContent="";const fl=el("label"),fc=e
  const q=el("input"),out=el("div");q.placeholder=`Tìm trong ${D.user.size} từ: gõ chữ Trung hoặc nghĩa`;q.style.width="100%";q.value=MQ;box.append(q,out);
  const list=()=>{out.textContent="";const f=MQ.trim().toLowerCase();if(!f)return;let n=0;
   for(const[k,v]of new Map([...D.user,...D.lock])){if(!(k+" "+v).toLowerCase().includes(f))continue;if(++n>30){out.append(el("div","Còn nữa, gõ cụ thể hơn."));break}
-   const r=el("div",null,"row"),i=el("input"),ok=el("button","Lưu"),x=el("button","Bỏ");i.value=v;r.append(el("span",(D.lock.has(k)?"🔒 ":"")+k+" ="),i,ok,x);
+   const r=el("div",null,"row"),i=el("input"),ok=el("button","Lưu"),x=el("button","Bỏ");i.value=v;r.append(el("span",(D.lock.has(k)?"🔒 ":"")+k.replace("\u0004"," › ")+" ="),i,ok,x);
    ok.onclick=()=>{const nv=i.value.trim();D.user.set(k,nv);D.auto.delete(k);if(D.lock.has(k))D.lock.set(k,nv);put("auto");put("lock");commit()};
    x.onclick=()=>{D.user.delete(k);D.auto.delete(k);D.sub.delete(k);D.only.delete(k);D.lock.delete(k);put("lock");put("only");put("auto");put("sub");commit()};out.append(r)}
   for(const k of D.nonm.keys())if(k.includes(f)){const r=el("div",null,"row"),x=el("button","Khôi phục");r.append(el("span",k+" (đã xóa name)"),x);x.onclick=()=>{D.nonm.delete(k);put("nonm");commit()};out.append(r)}
@@ -407,11 +407,14 @@ $("view").addEventListener("pointerdown",e=>{$("reader").classList.remove("opts"
   let j=text.indexOf("\n",+p.dataset.o);const key=text.slice(+p.dataset.o,j<0?text.length:j).trim();let nv=$("vi").value.trim();const old=sp.textContent;if(nv&&/^\p{Lu}/u.test(old))nv=nv[0].toUpperCase()+nv.slice(1);
   sp.textContent=nv;D.para.set(key,[...p.childNodes].filter(n=>!(n.classList&&n.classList.contains("pe"))).map(n=>n.textContent).join("").replace(/ {2,}/g," ").trim());put("para");$("edit").hidden=true;getSelection().removeAllRanges();render()}}
 /* dọn watermark: tìm rồi để người dùng duyệt trước khi xóa */
+function junk(src){const out=new Map,W=/[!-\/:-@\[-`{-~０-９｛｝＋＝｜＜＞′〇Ⅰ-ⅿ貳叁陸]/g,H=/[{}\\|<>^$*=+#@~`\/;｛｝＋＝｜＜＞′〇Ⅰ-ⅿ貳叁陸]/g,N="零一二三四五六七八九十群";
+ for(const m of src.matchAll(/[^。，！？“”…：、；」』「『\n\r]{5,}/g)){const r=m[0],at=[...r.matchAll(W)].map(x=>x.index);if(at.length<4)continue;let a=at[0],b=at[at.length-1]+1;while(a>0&&N.includes(r[a-1]))a--;while(b<r.length&&N.includes(r[b]))b++;
+  const t=r.slice(a,b).trim(),h=(t.match(H)||[]).length;if(t.length>=5&&h>=2&&(t.match(W)||[]).length/t.length>=.25&&!/^[\x20-\x7e]*[a-z]{4}/i.test(t))out.set(t,h>=3)}return out}
 function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.set(t,{n,on})};
  const AD=/(?:来源网址|本文网址|最新网址|手机阅读)[:：]?[^\n。！？]{0,80}|(?:请记住本书|本书首发|天才一秒记住|最新章节请|手机用户请)[^\n。！？]{0,60}[。！？]?|(?:https?:\/\/|www[.．。 ])[\w.．\-\/?=&%]{3,80}|[（(]本章未完[^）)\n]{0,30}[）)]/gi;
  for(const m of text.matchAll(AD)){const t=m[0];add(t,text.split(t).length-1,true)}
  const c=new Map;for(const l of text.split("\n")){const t=l.trim();if(t.length>=8&&t.length<=120&&!t.match(HEAD))c.set(t,(c.get(t)||0)+1)}
- for(const[t,n]of c)if(n>=5)add(t,n,false);return[...found].slice(0,60)}
+ for(const[t,n]of c)if(n>=5)add(t,n,false);for(const[t,on]of junk(text))add(t,text.split(t).length-1,on);return[...found].slice(0,300)}
 {const bt=el("button","🧹 Dọn watermark");bt.type="button";$("dl").before(bt);
  bt.onclick=()=>{const l=findAds();
   const w=el("div"),box=el("div",null,"box");w.id="pdlg2";w.style.cssText="position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px";
