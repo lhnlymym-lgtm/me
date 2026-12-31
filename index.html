@@ -46,6 +46,8 @@ summary{cursor:pointer}.bk small{display:block;opacity:.65}.tag{font-size:.75rem
 #view.rng{-webkit-user-select:none;user-select:none}#view span.st{background:var(--hl)}
 #rdlg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px}#rdlg[hidden],#lgf[hidden]{display:none}#rdlg .box{background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)}#edit .box,#pdlg .box{max-height:85vh;overflow:auto;overscroll-behavior:contain}
 details>summary{cursor:pointer;padding:8px 0;font-weight:600}
+#view button.mini{background:transparent;color:var(--ac);border:1px solid var(--line);padding:0 8px;min-width:0;font-size:14px;margin:0 6px 8px 0}#reader.full #tools{display:none}
+#reader:not(.full) #opts>button{display:none}
 </style></head><body><main>
 <h1>Convert truyện Trung → Việt</h1>
 <div class="row"><button id="t1">Convert</button><button id="t2">Tủ truyện</button></div>
@@ -151,7 +153,7 @@ function cands(min){const c=new Map,add=k=>c.set(k,(c.get(k)||0)+1);
 function detect(){FOUND.clear();MEMO.clear();if(!D.pa.size||!text)return;for(const[k]of cands(8).slice(0,200))if(!D.nm.has(k))FOUND.set(k,capHV(k))}
 var idbReady=false,nLoaded=0;let text="",page=0,db=null;const PAGE=2500;
 const PUN={"，":",","。":".","！":"!","？":"?","：":":","；":";","、":",","（":"(","）":")","「":"“","」":"”","《":"“","》":"”"};
-function casing(z,v,name){if(name)return v.replace(/(^|\s)(\p{L})/gu,(m,a,c)=>a+c.toUpperCase());
+function casing(z,v,name){if(v===KEEP||name&&v!==v.toLowerCase())return v;if(name)return v.replace(/(^|\s)(\p{L})/gu,(m,a,c)=>a+c.toUpperCase());
  if(D.nm.has(z)||/^\p{Lu}\S*(\s+\p{Lu}\S*)+$/u.test(v))return v;return v[0].toLowerCase()+v.slice(1)}
 const first=v=>v.split(/[\/|¦]/)[0].trim();
 function parse(str,map){for(const l of str.split(/\r?\n/)){const i=l.indexOf("=");if(i>0)map.set(l.slice(0,i).replace(/^\uFEFF/,"").trim(),first(l.slice(i+1)))}}
@@ -239,9 +241,9 @@ function star(){const b=$("fav");b.hidden=!cur;b.textContent=(curMeta.chs||[]).s
 let pmode=false,rawon=false,wed=false;try{wed=localStorage.getItem("r_wed")==="1"}catch(e){}
 function render(){star();const v=$("view"),y=v.scrollTop;v.textContent="";if(!CH.length){v.textContent="Chọn file truyện để bắt đầu đọc.";return}
  const c=CH[page],h=document.createElement("p");h.className="ttl";h.textContent=title(c.t);v.append(h);
- {const ed=el("button","✎ Sửa tên chương"),k="\u0003"+bookName+"\u0003"+c.t;ed.onclick=()=>{const w=el("div",null,"row"),i=el("input"),ok=el("button","Lưu"),df=el("button","Về mặc định");i.value=title(c.t);i.style.width="100%";
+ {const ed=el("button","✎"),k="\u0003"+bookName+"\u0003"+c.t;ed.className="mini";ed.title="Sửa tên chương";ed.onclick=()=>{const w=el("div",null,"row"),i=el("input"),ok=el("button","Lưu"),df=el("button","Về mặc định");i.value=title(c.t);i.style.width="100%";
    const done_=()=>{put("para");toc();render()};ok.onclick=()=>{const x=i.value.trim();if(x)D.para.set(k,x);else D.para.delete(k);done_()};df.onclick=()=>{D.para.delete(k);done_()};w.append(el("small",c.t),i,ok,df);ed.replaceWith(w);i.focus()};v.append(ed)}$("pg").textContent=`${page+1} / ${CH.length}`;
- if(c.m){const u=el("button","↩ Bỏ tách chương này");u.onclick=()=>{D.chm.delete(c.m);put("chm");split();toc();go(Math.max(0,page-1))};v.append(u)}
+ if(c.m){const u=el("button","↩");u.className="mini";u.title="Bỏ tách chương này";u.onclick=()=>{D.chm.delete(c.m);put("chm");split();toc();go(Math.max(0,page-1))};v.append(u)}
  let off=c.o;for(const raw of c.b.split("\n")){const line=raw.replace(/\r$/,""),at=off,key=line.trim();off+=raw.length+1;if(!key)continue;
   const p=document.createElement("p"),mk=document.createElement("i");mk.className="pe";mk.textContent="✎";mk.dataset.r=key;p.dataset.o=at;p.append(mk);let has=false;const ov=isStale(key)?undefined:D.para.get(key);
   if(ov!==undefined){p.className="ov";has=true;let sg=null;try{sg=ovSegs(line,ov)}catch(e){}
@@ -328,7 +330,7 @@ function pg5(w,l,key){const max=Math.max(1,Math.ceil(l.length/5)),p=Math.min(PG.
 async function read_(b,p){const v=await rq(os().get("b:"+b.id));cur=b.id;curMeta=b.m;$("reader").hidden=false;if(p!=null)store("p:"+b.id,p);open_(v.t,b.n,p??await rq(os().get("p:"+b.id)));$("reader").scrollIntoView()}
 function card(b){const d=el("details",null,"bk"),s=el("summary");s.append(el("b",(b.m.fav?"★ ":"")+shown(b)),el("small",b.n));b.m.tags.forEach(t=>s.append(el("span",t,"tag")));d.append(s);
  let built=false;d.addEventListener("toggle",()=>{if(!d.open||built)return;built=true;
-  const r=el("div",null,"row"),go_=el("button","Đọc tiếp"),x=el("button","Xóa");go_.onclick=()=>read_(b);
+  const r=el("div",null,"row"),go_=el("button","Đọc tiếp"),x=el("button","Xóa");go_.onclick=async()=>{await read_(b);full(true);$("view").scrollIntoView()};
   x.onclick=async()=>{if(x.textContent=="Xóa"){x.textContent="Bấm lần nữa để xóa";return}const st=os("readwrite");for(const k of["b:","p:","m:"])st.delete(k+b.id);await done(st);touch();if(cur==b.id){cur=null;clear_();$("reader").hidden=true}shelf()};const lk=el("button",b.m.fav?"★ Bỏ yêu thích":"☆ Yêu thích");lk.onclick=()=>{b.m.fav=!b.m.fav;store("m:"+b.id,b.m);shelf()};r.append(go_,lk,x);
   const fc=el("details");if(b.m.chs?.length){fc.append(el("summary",`★ Chương đánh dấu (${b.m.chs.length})`));const l=el("div",null,"chs");for(const c of b.m.chs){const o=el("button",title(c.t));o.onclick=()=>read_(b,c.i);l.append(o)}fc.append(l)}else fc.hidden=true;
   const ti=el("input"),tags=el("input"),ok=el("button","Lưu");ti.value=shown(b);ti.placeholder="Tiêu đề dịch";tags.value=b.m.tags.join(", ");tags.placeholder="Thẻ, cách nhau bằng dấu phẩy";ti.style.width=tags.style.width="100%";
@@ -366,7 +368,7 @@ function mine(){const box=$("mine");box.textContent="";const fl=el("label"),fc=e
  q.oninput=()=>{MQ=q.value;list()};list();
  if(D.auto.size){const del=el("button",`Xóa ${D.auto.size} từ tự học`);del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent="Bấm lần nữa để xóa";return}
   for(const k of[...D.auto.keys()]){D.user.delete(k);D.auto.delete(k)}put("auto");commit()};box.append(del)}}
-let MQ="",DROP=false,lastSpan=null;
+let MQ="",DROP=false,lastSpan=null,KEEP=null;
 function fixLocked(z,nv,lock){const w=el("div"),box=el("div",null,"box");w.style.cssText="position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px";
  box.style.cssText="max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);padding:12px;border-radius:8px;width:min(720px,100%)";box.append(el("b",`“${z}” chưa đổi vì vướng cụm đã khóa. Sửa luôn tại đây:`));
  const rows=[z,...lock].map(k=>{const r=el("div",null,"row"),i=el("input"),c=el("input"),lb=el("label");i.value=k===z?nv:D.lock.get(k);c.type="checkbox";c.checked=k!==z;lb.append(c," khóa");r.append(el("span",k+" ="),i,lb);box.append(r);return[k,i,c]});
@@ -434,7 +436,16 @@ function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.
    for(const[x,y]of r){text=text.slice(0,x)+text.slice(y);off=off.map(a=>a>=y?a-(y-x):Math.min(a,x))}
    try{await saveText()}catch(e){text=old;return toast("Không lưu được.")}
    marks.forEach(k=>D.chm.delete(k));off.forEach(a=>D.chm.set(bookName+"\u0002"+a,1));put("chm");split();page=Math.min(page,CH.length-1);toc();render();toast(`Đã xóa ${r.length} chỗ.`)}}}
-{const rows=[...new Set(["dl","mex"].map(i=>$(i).closest(".row")))],d=el("details");d.append(el("summary","⋯ Công cụ & sao lưu"));rows[0].before(d);d.append(...rows)}
+{const rows=[...new Set(["dl","mex"].map(i=>$(i).closest(".row")))],d=el("details");d.id="tools";d.append(el("summary","⋯ Công cụ & sao lưu"));rows[0].before(d);d.append(...rows)}
+/* gợi ý viết hoa cho tên, thu gọn sẵn */
+{const d=el("details"),box=el("div",null,"row");box.style.flexWrap="wrap";d.append(el("summary","✨ Gợi ý viết hoa"),box);$("usehv").closest(".row").before(d);
+ const up=w=>w&&w[0].toUpperCase()+w.slice(1);
+ const fill=()=>{box.textContent="";const out=new Set;for(const base of[$("vi").value,$("hv").value]){const w=base.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)continue;
+   [w.join(" "),up(w.join(" ")),w.map(up).join(" "),[...w.slice(0,-1),up(w[w.length-1])].join(" ")].forEach(x=>out.add(x))}
+  out.forEach(x=>{const c=el("button",x);c.type="button";c.onclick=()=>{$("vi").value=x;KEEP=x};box.append(c)})};
+ d.ontoggle=()=>{if(d.open)fill()};new MutationObserver(()=>{d.open=false;KEEP=null}).observe($("edit"),{attributes:true})}
+/* mở truyện này thì thu gọn truyện khác */
+$("shelf").addEventListener("click",e=>{const d=e.target.closest("summary")?.parentNode;if(!d||!d.matches("details.bk")||d.open)return;for(const o of $("shelf").querySelectorAll("details.bk"))if(o!==d)o.open=false},true);
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
