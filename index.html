@@ -177,6 +177,9 @@ const hasUser=z=>{for(let a=0;a<z.length-1;a++)for(let n=2;n<=Math.min(userMax,z
 function rule(s,i){for(const[a,b,v]of LN.get(s[i])||[]){if(!s.startsWith(a,i))continue;const p=i+a.length,r=s.substr(p,8),m=r.match(PRO);let x=m&&m[0];if(!x)for(let n=4;n>1;n--){const k=r.slice(0,n);if(D.user.has(k)||(!D.nonm.has(k)&&D.nm.has(k))){x=k;break}}
  if(x&&s.startsWith(b,p+x.length)){const z=s.slice(i,p+x.length+b.length);if(crosses(s,i,i+z.length))continue;const xa=adapt(x,M.get(x)||x),r_=adapt(z,v.replace("{0}",xa?xa.v:x));if(xa&&r_)return[z,r_.v]}}}
 function match(s){const c=[];for(let i=0;i<s.length;i++){const max=Math.min(20,s.length-i,Math.max(userMax,D.nm.bk(s[i])?.x||1,D.vp.bk(s[i])?.x||1));for(let n=max;n>0;n--){const k=s.substr(i,n),v=M.get(k);if(v===undefined||D.cut.has(k)&&!D.user.has(k)||!spread(k)&&!D.lock.has(k)&&crosses(s,i,i+n))continue;const a=adapt(k,v);if(a)c.push([D.lock.has(k)?2:a.hit||n>1&&(D.user.has(k)&&!D.auto.has(k)||D.user.has(bookName+"\u0004"+k))?1:0,n,i,k,a.v])}}
+ const isN=k=>D.user.has(bookName+"\u0004"+k)||k.length>1&&D.user.has(k)&&!D.auto.has(k)&&isName(D.user.get(k)),nm=[];
+ for(let i=0;i<s.length;i++)for(let n=Math.min(12,s.length-i);n>0;n--)if(isN(s.substr(i,n))){nm.push([i,i+n]);i+=n-1;break}
+ if(nm.length){for(let x=c.length-1;x>=0;x--){const[,n,i,k]=c[x];for(const[a,b]of nm){if(i>=b||i+n<=a)continue;if(i===a&&n===b-a){c[x][0]=Math.max(c[x][0],2);continue}if(isN(k)&&i<=a&&i+n>=b)continue;c.splice(x,1);break}}}
  /* chọn cách tách tốt nhất cho cả đoạn, ưu tiên không cắt ngang từ thật */
  const edge=new Set([s.length]);if(SEG)for(const x of SEG.segment(s))edge.add(x.index);
  const from_=Array.from({length:s.length},()=>[]);for(const x of c)from_[x[2]].push(x);
@@ -243,7 +246,12 @@ let pmode=false,rawon=false,wed=false;try{wed=localStorage.getItem("r_wed")==="1
 function render(){star();const v=$("view"),y=v.scrollTop;v.textContent="";if(!CH.length){v.textContent="Chọn file truyện để bắt đầu đọc.";return}
  const c=CH[page],h=document.createElement("p");h.className="ttl";h.textContent=title(c.t);v.append(h);
  {const ed=el("button","✎"),k="\u0003"+bookName+"\u0003"+c.t;ed.className="mini";ed.title="Sửa tên chương";ed.onclick=()=>{const w=el("div",null,"row"),i=el("input"),ok=el("button","Lưu"),df=el("button","Về mặc định");i.value=title(c.t);i.style.width="100%";
-   const done_=()=>{put("para");toc();render()};ok.onclick=()=>{const x=i.value.trim();if(x)D.para.set(k,x);else D.para.delete(k);done_()};df.onclick=()=>{D.para.delete(k);done_()};w.append(el("small",c.t),i,ok,df);ed.replaceWith(w);i.focus()};v.append(ed)}$("pg").textContent=`${page+1} / ${CH.length}`;
+   const done_=()=>{put("para");toc();render()};ok.onclick=()=>{const x=i.value.trim();if(x)D.para.set(k,x);else D.para.delete(k);done_()};df.onclick=()=>{D.para.delete(k);done_()};w.append(el("small",c.t),i,ok,df);ed.replaceWith(w);i.focus()};v.append(ed);const dot=el("button","。");dot.className="mini";dot.title="Thêm dấu chấm cuối mỗi đoạn";
+ dot.onclick=async()=>{const{o,b}=c,nv=b.replace(/^(.*?)([ \t　\r]*)$/gm,(m,l,sp)=>!l.trim()||/[。！？!?….．,，、：:；;”’"」』）)】》~～—-]$/.test(l)?m:l+"。"+sp);
+  if(nv===b)return toast("Đoạn nào cũng có dấu câu rồi.");if(await editRaw(o,b.length,nv)){toc();render();toast("Đã thêm dấu chấm cuối đoạn.",async()=>{if(await editRaw(o,nv.length,b)){toc();render()}})}};v.append(dot);
+ const mk=(t,tip,fn)=>{const x=el("button",t);x.className="mini";x.title=tip;x.onclick=fn;v.append(x)};
+ mk("。全","Thêm dấu chấm cuối đoạn cho cả truyện",()=>bulk(addDot,"Đã thêm dấu chấm cho cả truyện."));
+ mk("⇥⇤","Sửa khoảng cách thừa trong raw (cả truyện)",()=>bulk(fixSpace,"Đã sửa khoảng cách cả truyện."))}$("pg").textContent=`${page+1} / ${CH.length}`;
  if(c.m){const u=el("button","↩");u.className="mini";u.title="Bỏ tách chương này";u.onclick=()=>{D.chm.delete(c.m);put("chm");split();toc();go(Math.max(0,page-1))};v.append(u)}
  let off=c.o;for(const raw of c.b.split("\n")){const line=raw.replace(/\r$/,""),at=off,key=line.trim();off+=raw.length+1;if(!key)continue;
   const p=document.createElement("p"),mk=document.createElement("i");mk.className="pe";mk.textContent="✎";mk.dataset.r=key;p.dataset.o=at;p.append(mk);let has=false;const ov=isStale(key)?undefined:D.para.get(key);
@@ -270,8 +278,8 @@ document.addEventListener("selectionchange",()=>{const s=getSelection();let p=nu
 $("chsp").onpointerdown=e=>e.preventDefault();
 $("chsp").onclick=()=>{if(spAt===null)return;const k=bookName+"\u0002"+spAt,at=spAt;D.chm.set(k,1);put("chm");getSelection().removeAllRanges();$("chsp").hidden=$("pick").hidden=true;split();toc();const i=CH.findIndex(c=>c.m===k);go(i<0?page:i)};
 function source(zs){const x=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");const m=CH[page]&&CH[page].b.match(new RegExp(zs.map(x).join("[的着]*")));return m?m[0]:zs.join("")}
-document.addEventListener("selectionchange",()=>{const s=getSelection();if(!wed||!$("edit").hidden)return;let list=[];
- if(!s.isCollapsed&&$("view").contains(s.anchorNode)&&$("view").contains(s.focusNode)){const r=s.getRangeAt(0);list=[...$("view").querySelectorAll("span")].filter(e=>{const n=e.firstChild,l=n.length;return r.comparePoint(n,l)>0&&r.comparePoint(n,0)<0})}
+document.addEventListener("selectionchange",()=>{const s=getSelection();if(!$("edit").hidden)return;let list=[];
+ if(!s.isCollapsed&&$("view").contains(s.anchorNode)&&$("view").contains(s.focusNode)){const r=s.getRangeAt(0);list=[...$("view").querySelectorAll("span[data-z]")].filter(e=>{const n=e.firstChild;if(!r.intersectsNode(n||e))return false;return!n||!(n===r.startContainer&&r.startOffset>=n.length||n===r.endContainer&&r.endOffset===0)})}
  picked=list;$("pick").hidden=!list.length});
 $("pick").onpointerdown=e=>e.preventDefault();
 $("pick").onclick=()=>{if(picked.length)edit(source(picked.map(e=>e.dataset.z)),picked.map(e=>e.textContent).join(" "),ctxOf(picked));getSelection().removeAllRanges()};
@@ -420,11 +428,28 @@ function newPart(old,add){const L=x=>x.split("\n").map(l=>l.trim()).filter(Boole
  for(let off=0;off<40&&o.length-off>=3;off++){const k=o.slice(o.length-off-3,o.length-off),hit=(pos.get(k[2])||[]).filter(i=>n[i-1]===k[1]&&n[i-2]===k[0]).pop();
   if(hit!==undefined){const tail=new Set(o.slice(o.length-off));let i=hit+1;while(i<n.length&&tail.has(n[i]))i++;return n.slice(i).join("\n")}}
  const have=new Set(o);let i=0;while(i<n.length&&have.has(n[i]))i++;return n.slice(i).join("\n")}
+/* ký tự không thuộc văn bản thường: số khoanh tròn, ký hiệu hình, chữ Hy Lạp/Nga, ký tự hỏng... */
+function odd(src){const out=new Map,X=/[\u0250-\u04ff\u1d00-\u1dbf\u2100-\u218f\u2200-\u23ff\u2460-\u27bf\u3200-\u33ff\ue000-\uf8ff\ufffd\u{1d400}-\u{1d7ff}\u{1f100}-\u{1f1ff}]/gu,HAN=/\p{Script=Han}/u,P=/[。，！？“”：、；「」『』]/,A=/[\[\]{}\\\/|<>^$*=+#@~`_]/g;
+ for(const line of src.split("\n")){const l=line.trim();if(!l||/^(.)\1*$/u.test(l.replace(/\s/g,"")))continue;const x=[...l.matchAll(X)],asc=(l.match(A)||[]).length;
+  if(!HAN.test(l)){if(x.length||asc>=3)out.set(l,true);continue}
+  if(!x.length)continue;let g=[x[0]];const groups=[g];for(const m of x.slice(1)){if(m.index-g[g.length-1].index>12)groups.push(g=[]);g.push(m)}
+  for(const q of groups){let i=q[0].index,j=q[q.length-1].index+q[q.length-1][0].length;while(i>0&&!HAN.test(l[i-1])&&!P.test(l[i-1]))i--;while(j<l.length&&!HAN.test(l[j])&&!P.test(l[j]))j++;const t=l.slice(i,j).trim();if(t)out.set(t,q.length>1)}}
+ return out}
+const isHead=l=>!!(l.match(HEAD)||l.match(NUMH));
+function addDot(l,title){const m=l.match(/^(.*?)([ \t　\r]*)$/);return title||!m[1].trim()||/[。！？!?….．,，、：:；;”’"」』）)】》~～—-]$/.test(m[1])?l:m[1]+"。"+m[2]}
+function fixSpace(l,title){l=l.replace(/[\u200b-\u200d\u2060\ufeff]/g,"");const m=l.match(/^([ \t　]*)(.*?)(\r?)$/);let t=m[2].replace(/[ \t　\u00a0]{2,}|[\t　\u00a0]/g," ");
+ if(!title)t=t.replace(/(?<=[\p{Script=Han}。，！？、：；“”‘’（）《》…]) (?=[\p{Script=Han}。，！？、：；“”‘’（）《》…])/gu,"");return m[1]+t+m[3]}
+async function bulk(fn,msg){const old=text,pre=bookName+"\u0002",marks=new Set([...D.chm.keys()].filter(k=>k.startsWith(pre)).map(k=>+k.slice(pre.length))),moved=[];let a=0,b=0;
+ const out=text.split("\n").map(l=>{const r=fn(l,marks.has(a)||isHead(l));if(marks.has(a))moved.push([a,b]);a+=l.length+1;b+=r.length+1;return r}).join("\n");
+ if(out===text)return toast("Không có gì cần sửa.");
+ const apply=async(t,pairs)=>{const prev=text;text=t;try{await saveText()}catch(e){text=prev;toast("Không lưu được.");return false}
+  pairs.forEach(([x])=>D.chm.delete(pre+x));pairs.forEach(([,y])=>D.chm.set(pre+y,1));put("chm");split();page=Math.min(page,CH.length-1);toc();render();return true};
+ if(await apply(out,moved))toast(msg,()=>apply(old,moved.map(([x,y])=>[y,x])))}
 function findAds(){const found=new Map,add=(t,n,on)=>{if(t&&!found.has(t))found.set(t,{n,on})};
  const AD=/(?:来源网址|本文网址|最新网址|手机阅读)[:：]?[^\n。！？]{0,80}|(?:请记住本书|本书首发|天才一秒记住|最新章节请|手机用户请)[^\n。！？]{0,60}[。！？]?|(?:https?:\/\/|www[.．。 ])[\w.．\-\/?=&%]{3,80}|[（(]本章未完[^）)\n]{0,30}[）)]/gi;
  for(const m of text.matchAll(AD)){const t=m[0];add(t,text.split(t).length-1,true)}
  const c=new Map;for(const l of text.split("\n")){const t=l.trim();if(t.length>=8&&t.length<=120&&!t.match(HEAD))c.set(t,(c.get(t)||0)+1)}
- for(const[t,n]of c)if(n>=5)add(t,n,false);for(const[t,on]of junk(text))add(t,text.split(t).length-1,on);return[...found].slice(0,300)}
+ for(const[t,n]of c)if(n>=5)add(t,n,false);for(const[t,on]of[...junk(text),...odd(text)])add(t,text.split(t).length-1,on);return[...found].slice(0,500)}
 {const bt=el("button","🧹 Dọn watermark");bt.type="button";$("dl").before(bt);
  bt.onclick=()=>{const l=findAds();
   const w=el("div"),box=el("div",null,"box");w.id="pdlg2";w.style.cssText="position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px";
@@ -458,6 +483,7 @@ for(const[i,t]of[["synow","↻"],["openall","⊞"],["closeall","⊟"]]){const b=
   const pre=hid(sp,"previousSibling").reverse(),post=hid(sp,"nextSibling"),z=sp.dataset.z;if(!pre.length&&!post.length)return;box.append(el("span","Chữ đang ẩn cạnh đây: "));
   const chip=(k,v)=>{const c=el("button",k);c.type="button";c.className="mini";c.onclick=()=>{edCtx=null;$("zh").value=k;$("hv").value=hanviet(k);$("vi").value=v};box.append(c)};
   [...pre,...post].forEach(k=>chip(k,M.get(k)||""));chip(pre.join("")+z+post.join(""),sp.textContent)}).observe($("edit"),{attributes:true,attributeFilter:["hidden"]})}
+{const p=$("pick");document.body.append(p);p.textContent="✎ Sửa";p.style.cssText="position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;padding:10px 18px;box-shadow:0 2px 10px #0007"}
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
