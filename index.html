@@ -49,6 +49,9 @@ details>summary{cursor:pointer;padding:8px 0;font-weight:600}
 #view button.mini{background:transparent;color:var(--ac);border:1px solid var(--line);padding:0 8px;min-width:0;font-size:14px;margin:0 6px 8px 0}#reader.full #tools{display:none}
 #reader:not(.full) #opts>button{display:none}#reader:not(.full):not(.opts) #opts{display:none}#reader.full #aa{display:none}
 button.mini{padding:2px 10px;min-width:0}
+#pick,#chsp{position:fixed!important;top:auto!important;width:auto!important;height:auto!important;min-width:0!important;margin:0!important;transform:none!important;bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;z-index:40;padding:8px 16px!important;border-radius:20px}
+#pick{left:auto!important;right:12px!important}#chsp{right:auto!important;left:12px!important}#pick[hidden],#chsp[hidden]{display:none!important}
+.pager{display:flex;align-items:center;gap:8px}.pager button{flex:1;padding:12px}.pager span{white-space:nowrap}details.bk:not([open])>summary small{display:none}
 </style></head><body><main>
 <h1>Convert truyện Trung → Việt</h1>
 <div class="row"><button id="t1">Convert</button><button id="t2">Tủ truyện</button></div>
@@ -331,11 +334,11 @@ function draw(){const box=$("shelf"),q=$("q").value.trim().toLowerCase(),tg=$("t
  group("★ Truyện yêu thích",list.filter(b=>b.m.fav),"fav");
  if($("group").checked){for(const t of[...(tg?[tg]:allTags()),""])group("📁 "+(t||"Chưa gắn thẻ"),list.filter(b=>t?b.m.tags.includes(t):!b.m.tags.length),"t:"+t);return}
  for(const n of allLists()){group("📚 "+n,list.filter(b=>b.m.list===n),"l:"+n);const g=box.lastChild,rn=el("button","✎");rn.className="mini";rn.title="Đổi tên danh sách";
-  rn.onclick=async()=>{const v=(prompt("Tên mới cho danh sách",n)||"").trim();if(!v||v===n)return;for(const b of LIST)if(b.m.list===n){b.m.list=v;await store("m:"+b.id,b.m)}if(OPEN.delete("l:"+n))OPEN.add("l:"+v);touch();shelf()};g.firstChild.after(rn)}
+  rn.onclick=async()=>{const v=(prompt("Tên mới cho danh sách",n)||"").trim();if(!v||v===n)return;for(const b of LIST)if(b.m.list===n){b.m.list=v;await store("m:"+b.id,b.m)}if(OPEN.delete("l:"+n))OPEN.add("l:"+v);touch();shelf()};rn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation()});g.firstChild.append(" ",rn)}
  flat(list.filter(b=>!b.m.list))}
 const PG=new Map,OPEN=new Set,allLists=()=>[...new Set(LIST.map(b=>b.m.list).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"vi"));
 function pg5(w,l,key){const max=Math.max(1,Math.ceil(l.length/5)),p=Math.min(PG.get(key)||0,max-1);w.textContent="";l.slice(p*5,p*5+5).forEach(b=>w.append(card(b)));if(max<2)return;
- const r=el("div",null,"row"),go_=(t,x)=>{const o=el("button",t);o.disabled=x<0||x>=max;o.onclick=()=>{PG.set(key,x);pg5(w,l,key)};return o};r.append(go_("‹",p-1),el("span",`${p+1} / ${max}`),go_("›",p+1));w.append(r)}
+ const r=el("div",null,"row"),go_=(t,x)=>{const o=el("button",t);o.disabled=x<0||x>=max;o.onclick=()=>{PG.set(key,x);pg5(w,l,key)};return o};r.className+=" pager";r.append(go_("← Trang trước",p-1),el("span",`${p+1} / ${max}`),go_("Trang sau →",p+1));w.append(r)}
 async function read_(b,p){const v=await rq(os().get("b:"+b.id));cur=b.id;curMeta=b.m;$("reader").hidden=false;if(p!=null)store("p:"+b.id,p);open_(v.t,b.n,p??await rq(os().get("p:"+b.id)));$("reader").scrollIntoView()}
 function card(b){const d=el("details",null,"bk"),s=el("summary");s.append(el("b",(b.m.fav?"★ ":"")+shown(b)),el("small",b.n));b.m.tags.forEach(t=>s.append(el("span",t,"tag")));d.append(s);
  let built=false;d.addEventListener("toggle",()=>{if(!d.open||built)return;built=true;
@@ -483,7 +486,7 @@ for(const[i,t]of[["synow","↻"],["openall","⊞"],["closeall","⊟"]]){const b=
   const pre=hid(sp,"previousSibling").reverse(),post=hid(sp,"nextSibling"),z=sp.dataset.z;if(!pre.length&&!post.length)return;box.append(el("span","Chữ đang ẩn cạnh đây: "));
   const chip=(k,v)=>{const c=el("button",k);c.type="button";c.className="mini";c.onclick=()=>{edCtx=null;$("zh").value=k;$("hv").value=hanviet(k);$("vi").value=v};box.append(c)};
   [...pre,...post].forEach(k=>chip(k,M.get(k)||""));chip(pre.join("")+z+post.join(""),sp.textContent)}).observe($("edit"),{attributes:true,attributeFilter:["hidden"]})}
-{const p=$("pick");document.body.append(p);p.textContent="✎ Sửa";p.style.cssText="position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;padding:10px 18px;box-shadow:0 2px 10px #0007"}
+{const p=$("pick"),q=$("chsp");document.body.append(p,q);q.textContent="✂";q.title="Tách chương tại đây";p.textContent="✎ Sửa";p.style.cssText="position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;padding:10px 18px;box-shadow:0 2px 10px #0007"}
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
