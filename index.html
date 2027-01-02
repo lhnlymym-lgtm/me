@@ -129,7 +129,7 @@ const MEMO=new Map;
 function lockSpans(s){const r=[];for(const k of D.lock.keys())for(let i=s.indexOf(k);i>=0;i=s.indexOf(k,i+1))r.push([i,i+k.length]);return r}
 const inLock=(sp,a,b)=>sp.some(([x,y])=>a>=x&&b<=y&&b-a<y-x);
 function freeCount(s,z){const sp=lockSpans(s);let n=0;for(let i=s.indexOf(z);i>=0;i=s.indexOf(z,i+z.length))if(!inLock(sp,i,i+z.length))n++;return n}
-function inner(s){const out=[],used=[],sp=lockSpans(s);for(let n=Math.min(userMax,s.length);n>0;n--)for(let a=0;a+n<=s.length;a++){const u=s.substr(a,n);if(u===s||!spread(u)||inLock(sp,a,a+n))continue;let free=true;for(let i=a;i<a+n;i++)if(used[i])free=false;if(!free)continue;for(let i=a;i<a+n;i++)used[i]=true;out.push(u)}return out}
+function inner(s){const out=[],used=[],sp=lockSpans(s);for(let n=Math.min(userMax,s.length);n>0;n--)for(let a=0;a+n<=s.length;a++){const u=s.substr(a,n);if(u===s||!spread(u)||D.user.get(u)===""||inLock(sp,a,a+n))continue;let free=true;for(let i=a;i<a+n;i++)if(used[i])free=false;if(!free)continue;for(let i=a;i<a+n;i++)used[i]=true;out.push(u)}return out}
 function olds(u){const hv=[...u].map(c=>D.pa.get(c)||c).join(" ");return[D.nm.get(u),D.vp.get(u),FOUND.get(u),hv,...(D.sub.has(u)?[].concat(D.sub.get(u)[0]):[])].filter(x=>x&&x.trim())}
 const capW=w=>w.charAt(0).toUpperCase()+w.slice(1);
 function keepCase(m,v){const w=m.split(/\s+/);if(w.length>1&&w.every(x=>/^\p{Lu}/u.test(x)))return v.split(" ").map(capW).join(" ");return/^\p{Lu}/u.test(m)?capW(v):v}
@@ -138,8 +138,8 @@ function swapAll(text,us){const map=new Map;for(const u of new Set(us)){const v=
  const out=text.normalize("NFC").replace(new RegExp("(?<![\\p{L}\\p{M}\\p{N}])(?:"+alt+")(?![\\p{L}\\p{M}\\p{N}])","giu"),m=>{const x=map.get(m.toLowerCase());if(!x)return m;hits.set(x[0],(hits.get(x[0])||0)+1);return m.toLowerCase()==x[1].toLowerCase()?m:keepCase(m,x[1])});
  return{out,hits}}
 /* null = không tìm được nghĩa cũ trong cụm, phải tách cụm ra để từ đã sửa được dùng */
-function adapt(k,v){const key=k+"\u0001"+v;let r=MEMO.get(key);if(r!==undefined)return r;const us=D.lock.has(k)?[]:inner(k);
- if(!us.length)r={v,hit:false};else{const{out,hits}=swapAll(v,us),need=new Map;for(const u of us)need.set(u,(need.get(u)||0)+1);
+function adapt(k,v){const key=k+"\u0001"+v;let r=MEMO.get(key);if(r!==undefined)return r;const us=D.lock.has(k)||D.user.has(k)&&!D.auto.has(k)||D.user.has(bookName+"\u0004"+k)?[]:inner(k);
+ if(!us.length)r={v,hit:false};else{let{out,hits}=swapAll(v,us),need=new Map;const twice=x=>/(?<![\p{L}\p{M}])([\p{L}\p{M}]+(?: [\p{L}\p{M}]+)?) \1(?![\p{L}\p{M}])/iu.test(x.normalize("NFC"));if(twice(out)&&!twice(v))out=v;for(const u of us)need.set(u,(need.get(u)||0)+1);
   if((D.user.has(k)&&!D.auto.has(k))||[...need].every(([u,n])=>(hits.get(u)||0)>=n))r={v:out,hit:true};
   else{let m=null;if(us.length==1)try{m=parts(k,us[0],v,D.user.get(us[0]))}catch(e){}
    const own=k.length==2||k.length<=4&&SEG&&[...SEG.segment(k)].length==1;r=m!==null?{v:m,hit:true}:FORCE&&!own?null:{v,hit:false}}}
@@ -216,8 +216,11 @@ function capper(){let cap=true,prev="",tail="";return t=>{let o="";for(const c o
  else if(/[,;:]/.test(c))cap=false;
  else if(/[“‘「『]/.test(c)||c==='"'&&(!tail||/[\s:,]$/.test(tail)))cap=true;tail=(tail+c).slice(-14);
  if(!/[\s\p{M}]/u.test(c))prev=c;o+=r}return o}}
-function convert(s,emit){let space=false,bol=true;const K=capper();for(const[z,v,raw]of tokens(s)){let t=v;if(!t){emit("",z);continue}if(!bol&&/^[ \t\u00a0\u3000]+$/.test(t))continue;bol=/\n$/.test(t)||bol&&!t.trim();if(!D.user.has(z))t=t.replace(/xem đến|xem tới/g,"nhìn thấy");if(/\p{Script=Han}/u.test(t))t=t.replace(/\p{Script=Han}+/gu,h=>" "+hanviet(h)+" ").replace(/ +/g," ").trim();
- const punct=/^[,.!?:;)”’…。，！？]/.test(t),open=/^[“‘(]/.test(t);
+function convert(s,emit){let space=false,bol=true,pw="",pz="";const K=capper();for(const[z,v,raw]of tokens(s)){let t=v;if(!t||!/\n/.test(t)&&!t.trim()&&/\p{Script=Han}/u.test(z)){emit("",z);continue}if(!bol&&/^[ \t\u00a0\u3000]+$/.test(t))continue;bol=/\n$/.test(t)||bol&&!t.trim();if(!D.user.has(z))t=t.replace(/xem đến|xem tới/g,"nhìn thấy");if(/\p{Script=Han}/u.test(t))t=t.replace(/\p{Script=Han}+/gu,h=>" "+hanviet(h)+" ").replace(/ +/g," ").trim();
+ /* hai cụm liền nhau cùng sinh một chữ đệm (ra ra, vào vào…) thì chỉ giữ một, trừ khi raw cũng lặp chữ */
+ const head=(t.match(/^[\p{L}\p{M}]+/u)||[""])[0];if(head&&pw===head.toLowerCase().normalize("NFC")&&pz.slice(-1)!==z[0]&&/^(ra|vào|lên|xuống|lại|đi|đến|được|đã|đang|sẽ|còn|cũng|đều|rất|của|là|thì|chính)$/.test(pw)){t=t.slice(head.length).replace(/^\s+/,"");if(!t){emit("",z);continue}}
+ pw=((t.match(/[\p{L}\p{M}]+$/u)||[""])[0]).toLowerCase().normalize("NFC");pz=z;
+ const punct=/^\s*[,.!?:;)\]}”’»…。，、！？；：」』》）】]/.test(t),open=/^[“‘(]/.test(t);
  if(space&&!punct&&!/^\s/.test(t))emit(" ");
  emit(K(t.normalize("NFC")),z);space=!open&&!/\s$/.test(t)}}
 let CH=[],bookName="truyen";
@@ -487,6 +490,9 @@ for(const[i,t]of[["synow","↻"],["openall","⊞"],["closeall","⊟"]]){const b=
   const chip=(k,v)=>{const c=el("button",k);c.type="button";c.className="mini";c.onclick=()=>{edCtx=null;$("zh").value=k;$("hv").value=hanviet(k);$("vi").value=v};box.append(c)};
   [...pre,...post].forEach(k=>chip(k,M.get(k)||""));chip(pre.join("")+z+post.join(""),sp.textContent)}).observe($("edit"),{attributes:true,attributeFilter:["hidden"]})}
 {const p=$("pick"),q=$("chsp");document.body.append(p,q);q.textContent="✂";q.title="Tách chương tại đây";p.textContent="✎ Sửa";p.style.cssText="position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;padding:10px 18px;box-shadow:0 2px 10px #0007"}
+{const g=D.para.get.bind(D.para);D.para.get=k=>{const v=g(k);return v&&v.replace(/[ \u00a0]+(?=[,.!?;:…”。，！？])/g,"")}}
+/* chữ hoa bạn tự gõ thì giữ nguyên, kể cả tên chỉ một chữ */
+$("vi").addEventListener("input",()=>KEEP=$("vi").value.trim());
 show(1);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function style_(){const v=$("view"),r=$("reader"),[bg,fg]=$("paper").value.split(",");v.style.fontFamily=$("font").value;v.style.fontSize=$("size").value+"rem";v.style.paddingLeft=v.style.paddingRight=$("margin").value+"px";v.style.lineHeight=$("line").value;v.style.setProperty("--pg",$("para").value+"em");v.classList.toggle("jf",$("just").checked);
